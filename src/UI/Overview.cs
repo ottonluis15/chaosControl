@@ -162,13 +162,12 @@ namespace ChaosControl {
         }
         StackPanel Expenses(List<Movement> rows){
             var p=PanelTitle("Despesas por categoria","Situação projetada");
-            var groups=rows.Where(m=>m.Cents<0).GroupBy(m=>String.IsNullOrWhiteSpace(m.Category)?m.Reason:m.Category,StringComparer.OrdinalIgnoreCase)
-                .Select(g=>new{Name=g.Key,Value=-g.Sum(m=>m.Cents)}).OrderByDescending(g=>g.Value).ToArray();
+            var groups=ExpenseCategories(rows);
             if(groups.Length==0)EmptyPanel(p,"\uE9EB","Nenhuma despesa no mês selecionado.","Incluir despesa",NewExpense);
-            else Chart(p,groups.Select(g=>g.Name).ToArray(),groups.Select(g=>g.Value).ToArray(),expensePie,value=>expensePie=value);
+            else Chart(p,groups.Select(g=>g.Key).ToArray(),groups.Select(ExpenseAmount).ToArray(),expensePie,value=>expensePie=value);
             return p;
         }
-        void Chart(StackPanel panel,string[] labels,long[] values,bool pie,Action<bool> select){
+        void Chart(StackPanel panel,string[] labels,long[] values,bool pie,Action<bool> select,Action<int> openCategory=null){
             var chart=new StackPanel();var switches=Actions(Button("Pizza",()=>{select(true);Render();},pie),Button("Barras",()=>{select(false);Render();},!pie));
             switches.Margin=new Thickness(0,8,0,8);panel.Children.Add(switches);panel.Children.Add(chart);
             decimal total=values.Sum(x=>(decimal)x);double angle=-Math.PI/2;
@@ -184,7 +183,16 @@ namespace ChaosControl {
                         canvas.Children.Add(new Path{Data=new PathGeometry(new[]{figure}),Fill=color});angle=end;}
                 }
                 var legend=new DockPanel{Margin=new Thickness(0,4,0,2)};legend.Children.Add(new Border{Width=8,Height=8,Background=color,Margin=new Thickness(0,0,6,0),CornerRadius=new CornerRadius(4)});
-                var amount=Text(Rules.Money(values[i]),12,"Ink",true);DockPanel.SetDock(amount,Dock.Right);legend.Children.Add(amount);legend.Children.Add(Text(labels[i],13));chart.Children.Add(legend);
+                var valueLabel=Rules.Money(values[i]);
+                if(openCategory!=null)valueLabel+="   ·   "+(values[i]/total).ToString("P1",Rules.Br);
+                var amount=Text(valueLabel,12,"Ink",true);DockPanel.SetDock(amount,Dock.Right);legend.Children.Add(amount);legend.Children.Add(Text(labels[i],13));if(openCategory==null)chart.Children.Add(legend);
+                else {
+                    int index=i;
+                    var button=Button(labels[i],()=>openCategory(index));
+                    button.Content=legend;button.HorizontalContentAlignment=HorizontalAlignment.Stretch;
+                    AutomationProperties.SetName(button,labels[i]+" · "+valueLabel);
+                    button.Margin=new Thickness(0,3,0,1);chart.Children.Add(button);
+                }
                 if(!pie)chart.Children.Add(Meter((double)values[i]/values.Max(),color));
             }
         }

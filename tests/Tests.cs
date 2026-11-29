@@ -157,6 +157,22 @@ namespace ChaosControl {
                 Click(Find(window,"Próximo mês"));window.UpdateLayout();Equal(false,visible("Bolsa"),"receita de investimento oculta");Equal(true,visible("Ônibus"),"despesa comum visível");
                 Equal(true,visible("Fluxo de caixa"),"painel aplicado ao salvar");
                 Equal(7,db.Read().Overview.Visible.Count,"preferência persistida sem perder painéis filtrados");
+                Click(Find(window,"Despesas por categoria"));window.UpdateLayout();
+                Equal(true,visible("Despesas mensais por categoria"),"relatório acessível no menu");
+                string categoryLabel="Mobilidade · "+Rules.Money(3000)+"   ·   "+1m.ToString("P1",Rules.Br);
+                var category=Find(window,categoryLabel);
+                Exception detailError=null;
+                window.Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle,new Action(()=>{
+                    var modal=window.OwnedWindows.OfType<Window>().Single();
+                    try {modal.UpdateLayout();var table=Desc<DataGrid>(modal).Single();Equal(1,table.Items.Count,"detalhamento filtrado");Equal("Ônibus",((MovementView)table.Items[0]).Motivo,"lançamento da categoria");}
+                    catch(Exception ex){detailError=ex;}finally{modal.Close();}
+                }));
+                Click(category);if(detailError!=null)throw detailError;
+                Click(Find(window,"Barras"));window.UpdateLayout();Equal(true,Find(window,categoryLabel).IsVisible,"percentual disponível em barras");
+                Desc<ComboBox>(window).Single().SelectedItem="Carteira";window.UpdateLayout();
+                Equal(true,visible("Nenhuma despesa para o mês e a conta selecionados."),"conta sem despesas");
+                Desc<ComboBox>(window).Single().SelectedIndex=0;window.UpdateLayout();Click(Desc<Button>(window).Single(b=>b.IsVisible && AutomationProperties.GetName(b)=="Mês anterior"));window.UpdateLayout();
+                Equal(true,visible(Rules.Money(0)),"total zerado ao trocar de mês");
                 window.Close();
             }
         }

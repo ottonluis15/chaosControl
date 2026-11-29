@@ -1,5 +1,9 @@
 ﻿# Changelog
 
+## [1.4.0] — 2026-11-29
+
+- Nova tela de despesas mensais por categoria com filtro por conta, total do período, gráficos de pizza e barras e consulta dos lançamentos de cada categoria.
+
 ## [1.3.0] — 2026-11-29
 
 - Personalização da visão geral com até três colunas, rolagem por painel e seleção de painéis com busca.

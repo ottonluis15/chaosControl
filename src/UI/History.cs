@@ -7,6 +7,7 @@ using System.Windows.Controls;
 namespace ChaosControl {
     internal sealed class MovementView {
         public Movement Model {get;set;}
+        public string Conta {get{return String.IsNullOrWhiteSpace(Model.Account)?"Conta principal":Model.Account;}}
         public string Data {get{return Rules.Display(Model.Date);}}
         public string Valor {get{return Rules.Money(Model.Cents);}}
         public string Motivo {get{return Model.Reason;}}
