@@ -1,0 +1,154 @@
+﻿using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.IO.Compression;
+using System.Linq;
+using System.Threading;
+using System.Windows;
+using System.Windows.Automation;
+using System.Windows.Controls.Primitives;
+using System.Windows.Controls;
+using System.Windows.Media;
+using System.Windows.Threading;
+using System.Xml.Linq;
+
+namespace ChaosControl {
+    internal static class Tests {
+        static int checks; static string folder;
+        static string FileAt(string name) {return Path.Combine(folder,name);}
+        static void Equal<T>(T expected,T actual,string label) {
+            if(!Object.Equals(expected,actual)) throw new Exception(label+" · esperado "+expected+", obtido "+actual); checks++;
+        }
+        static void Reject(Action action,string label) {
+            try {action();} catch(ArgumentException) {checks++;return;} throw new Exception("Deveria rejeitar: "+label);
+        }
+        static Movement M(string date,long cents,string reason) {return new Movement{Id=Rules.Id(),Date=date,Cents=cents,Reason=reason,Note=""};}
+        static Ledger Example() {
+            var s=Ledger.Empty(); s.Movements.Add(M("2024-09-01",-200,"Bala na Cantina")); s.Movements.Add(M("2024-09-19",20000,"Pé de meia")); s.Movements.Add(M("2024-09-19",-6000,"Headset"));
+            s.Pockets.Add(new Pocket{Id=Rules.Id(),Name="Notebook",Goal=300000,Color=Rules.Colors[0]}); return s;
+        }
+        static void Parsers() {
+            Equal(-2204L,Rules.ParseMoney("-R$22,04"),"sinal e centavos"); Equal(123456L,Rules.ParseMoney(" R$ 1.234,56 "),"milhar"); Equal(-200L,Rules.ParseMoney("R$ -2,00"),"sinal após moeda");
+            Equal(10L,Rules.ParseMoney("0,1"),"décimo"); Equal(100000L,Rules.ParseMoney("1.000"),"mil"); Equal(20000L,Rules.ParseMoney("R$200,00"),"positivo");
+            foreach(string v in new[]{"","0","1.23","1,999","R$12.00,00","dois","--10","1.000.000.000.000,00"}) Reject(()=>Rules.ParseMoney(v),"valor "+v);
+            Equal("2024-09-01",Rules.Iso(Rules.ParseDate("01/9",2024,9)),"data sem ano");
+            Equal("2020-02-29",Rules.Iso(Rules.ParseDate("29/02/2020",2025,2)),"ano explícito"); Equal("2024-01-01",Rules.Iso(Rules.ParseDate("2024-01-01",null,null)),"ISO");
+            Reject(()=>Rules.ParseDate("29/2",2023,2),"bissexto"); Reject(()=>Rules.ParseDate("01/9",null,9),"ano necessário"); Reject(()=>Rules.ParseDate("31/9",2024,9),"dia impossível"); Reject(()=>Rules.ParseDate("01/9",2024,10),"mês divergente");
+        }
+        static void Balances() {
+            var s=Example(); var p=s.Pockets[0]; var t=Finance.Summary(s.Movements); Equal(20000L,t.Income,"entradas"); Equal(6200L,t.Expense,"saídas"); Equal(13800L,t.Net,"saldo");
+            s.Move(p.Id,8000); s.Move(p.Id,-3000); Equal(5000L,s.Reserved(p.Id),"reserva"); Equal(8800L,s.Available(Rules.Today),"disponível");Equal(13800L,s.Total(Rules.Today),"transferências não afetam total");
+            Reject(()=>s.Move(p.Id,-5001),"retirada excessiva"); Reject(()=>s.Move(p.Id,8801),"depósito excessivo"); Reject(()=>s.Move("inexistente",1),"órfão");
+            s.Movements.Add(M(Rules.Iso(DateTime.Today.AddDays(1)),10000,"Futuro")); Equal(8800L,s.Available(Rules.Today),"futuro fora do disponível");
+            s.Transfers.Clear();s.Pockets.Clear();Equal(13800L,s.Available(Rules.Today),"exclusão libera reserva");
+            var invalid=Example(); invalid.Pockets[0].Goal=-100; Reject(()=>invalid.Validate(),"meta"); invalid=Example();invalid.Movements[0].Reason=" ";Reject(()=>invalid.Validate(),"motivo");
+        }
+        static void ImportExport() {
+            var s=Example();s.Movements[0].Note="Texto com ; \"aspas\"\ne nova linha";
+            var x=FileAt("teste.xlsx"); Workbook.Write(x,s.Movements,2024);
+            using(var zip=ZipFile.OpenRead(x)) Equal(12,zip.Entries.Count(e=>e.FullName.StartsWith("xl/worksheets/")),"12 abas");
+            var raw=Workbook.Read(x); Equal(3,raw.Count,"linhas Excel");
+            var preview=Tables.PreviewRows(raw,Ledger.Empty(),2024);Equal(3,preview.Count(p=>p.Item!=null),"Excel válido");Equal(-200L,preview[0].Item.Cents,"sinal no Excel");Equal(s.Movements[0].Note,preview[0].Item.Note,"observação Excel");
+            Equal(3,Tables.PreviewRows(raw,s,2024).Count(p=>p.Resultado=="Duplicada"),"duplicatas existentes");
+            Equal(1,Tables.PreviewRows(new[]{raw[0],raw[0]},Ledger.Empty(),2024).Count(p=>p.Item!=null),"duplicata interna");
+            var csv=FileAt("teste.csv");Tables.Csv(csv,s.Movements);var fromCsv=Tables.PreviewRows(Tables.ReadCsv(csv),Ledger.Empty(),null);Equal(3,fromCsv.Count(p=>p.Item!=null),"CSV");Equal(s.Movements[0].Note,fromCsv[0].Item.Note,"CSV multilinha");Equal("2024-09-01",fromCsv[0].Item.Date,"CSV com ano");
+            File.WriteAllText(csv,"Motivo,Data,Valor\nHeadset,19/9,\"-R$60,00\"\nErro,31/9,\"1,00\"");
+            var comma=Tables.PreviewRows(Tables.ReadCsv(csv),Ledger.Empty(),2024);Equal(-6000L,comma[0].Item.Cents,"CSV por vírgulas");Equal(null,comma[1].Item,"linha inválida ignorada");
+            var ser=new InputRow{Day="61",Amount="12.34",Reason="Teste",SerialDay=true,NumericAmount=true}; Equal("1900-03-01",Tables.PreviewRows(new[]{ser},Ledger.Empty(),null)[0].Item.Date,"época Excel 1900");ser.Day="60";Equal(null,Tables.PreviewRows(new[]{ser},Ledger.Empty(),null)[0].Item,"dia inexistente Excel");ser.Epoch1904=true;ser.Day="0";Equal("1904-01-01",Tables.PreviewRows(new[]{ser},Ledger.Empty(),null)[0].Item.Date,"época Excel 1904");
+            s.Theme="escuro";s.Move(s.Pockets[0].Id,500);var backup=FileAt("backup.json");Tables.Backup(backup,s);var restored=Tables.Restore(backup);Equal("escuro",restored.Theme,"tema do JSON");Equal(500L,restored.Reserved(),"reserva no JSON");Equal(s.Pockets[0].Id,restored.Transfers[0].PocketId,"relação no JSON");
+            restored.Transfers[0].PocketId=Rules.Id();Reject(()=>restored.Validate(),"backup sem caixinha");File.WriteAllText(backup,"{}");Reject(()=>Tables.Restore(backup),"estrutura ausente");
+            File.WriteAllText(backup,"preservado");try{Tables.SaveFile(backup,tmp=>{File.WriteAllText(tmp,"parcial");throw new IOException();});}catch(IOException){} Equal("preservado",File.ReadAllText(backup),"exportação atômica");
+        }
+        static IEnumerable<T> Desc<T>(DependencyObject root) where T:DependencyObject {
+            for(int i=0;i<VisualTreeHelper.GetChildrenCount(root);i++) {
+                var c=VisualTreeHelper.GetChild(root,i);if(c is T)yield return (T)c;foreach(var child in Desc<T>(c))yield return child;
+            }
+        }
+        static Button Find(Window w,string name) {
+            w.UpdateLayout();return Desc<Button>(w).First(b=>Object.Equals(b.Content,name)||AutomationProperties.GetName(b)==name);
+        }
+        static void Click(Button b) {b.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));}
+        static void ConfirmDialog(Window owner,Action<Window> inspect) {
+            Exception failure=null;
+            owner.Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle,new Action(()=>{
+                var dialog=owner.OwnedWindows.OfType<Window>().Single();
+                try { inspect(dialog); }
+                catch(Exception e) { failure=e; }
+                finally { if(dialog.IsVisible) dialog.Close(); }
+            }));
+            Click(Find(owner,"Excluir"));
+            if(failure!=null) throw failure;
+        }
+        static void EditMode(Window owner,Database db,DataGrid table) {
+            var search=Desc<TextBox>(owner).First();
+            search.Text="Bala"; table.SelectedIndex=0; owner.UpdateLayout();
+            Equal(false,table.CanUserDeleteRows,"Delete nativo da tabela bloqueado");
+            Equal(false,Desc<Button>(owner).Any(b=>Object.Equals(b.Content,"Excluir") && b.IsVisible),"exclusão oculta na consulta");
+            Click(Find(owner,"Ativar modo de edição")); owner.UpdateLayout();
+            Equal(true,Find(owner,"Excluir").IsEnabled,"exclusão permitida com seleção");
+            Click(Find(owner,"Sair do modo de edição"));
+            Equal(false,Find(owner,"Excluir").IsEnabled,"sair bloqueia exclusão");
+            Click(Find(owner,"Ativar modo de edição"));
+            ConfirmDialog(owner,dialog=>{
+                var submit=Find(dialog,"Confirmar exclusão");
+                var field=Desc<TextBox>(dialog).Single();
+                Equal(false,submit.IsEnabled,"confirmação vazia");
+                field.Text="EXCL"; Equal(false,submit.IsEnabled,"confirmação incompleta");
+                Equal(true,Desc<TextBlock>(dialog).Any(t=>t.Text.Contains("01/09/2024") && t.Text.Contains(Rules.Money(-200))),"data e valor conferidos");
+                field.Text="EXCLUIR"; Equal(true,submit.IsEnabled,"confirmação correta");
+                Click(Find(dialog,"Cancelar"));
+            });
+            Equal(3,db.Read().Movements.Count,"cancelar preserva o banco");
+            ConfirmDialog(owner,dialog=>{
+                Desc<TextBox>(dialog).Single().Text="excluir";
+                Click(Find(dialog,"Confirmar exclusão"));
+            });
+            var saved=db.Read(); Equal(2,saved.Movements.Count,"exclusão individual");
+            Equal(false,saved.Movements.Any(m=>m.Reason=="Bala na Cantina"),"registro correto removido");
+            Equal(14000L,saved.Total(Rules.Today),"saldo corrigido");
+            Equal("Bala",search.Text,"filtro preservado"); Equal(0,table.Items.Count,"tabela atualizada");
+            Equal(false,Find(owner,"Excluir").IsEnabled,"nenhuma outra linha selecionada");
+            search.Text="";
+            Click(Find(owner,"‹  Meses de 2024")); owner.UpdateLayout();
+            var bar=Desc<ScrollBar>(owner).First(b=>b.IsVisible && b.Orientation==Orientation.Vertical);
+            var track=(Track)bar.Template.FindName("PART_Track",bar);
+            Equal(true,bar.Template.FindName("Grip",bar) is Thumb,"estilo de rolagem aplicado");
+            Equal(true,track.Thumb.ActualHeight>0 && bar.Maximum>0,"alça proporcional disponível");
+            var page=track.IncreaseRepeatButton;
+            ((System.Windows.Input.RoutedCommand)page.Command).Execute(null,page.CommandTarget);
+            owner.UpdateLayout();
+            Equal(true,bar.Value>0,"clicar no trilho avança a página");
+            Click(Find(owner,"Setembro · Saldo "+Rules.Money(14000)));
+            Equal(true,Find(owner,"Ativar modo de edição").IsVisible,"mês reabre em consulta");
+        }
+        static void Interface(Database db) {
+            var app=new Application{ShutdownMode=ShutdownMode.OnExplicitShutdown};
+            var w=new MainWindow(db){ShowInTaskbar=false,ShowActivated=false,Left=-31000,Top=-31000,WindowStartupLocation=WindowStartupLocation.Manual};w.Show();w.UpdateLayout();
+            Equal(true,Desc<TextBlock>(w).Any(t=>t.Text=="Visão geral"),"dashboard");
+            Click(Find(w,"Movimentações")); Click(Find(w,"2024 · Saldo "+Rules.Money(13800)));Click(Find(w,"Setembro · Saldo "+Rules.Money(13800))); w.UpdateLayout();var g=Desc<DataGrid>(w).Single(); Equal(3,g.Items.Count,"ano → mês → tabela");
+            Desc<TextBox>(w).First().Text="Bala";Equal(1,g.Items.Count,"busca");EditMode(w,db,g);Click(Find(w,"Caixinhas"));Click(Find(w,"Importar e exportar")); Click(Find(w,"Configurações")); Click(Find(w,"Escuro"));Equal("escuro",db.Read().Theme,"salvar tema");
+            Exception modalError=null;
+            w.Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle,new Action(()=>{
+                var modal=app.Windows.OfType<Window>().First(v=>v!=w);
+                try {
+                    var inputs=Desc<TextBox>(modal).ToList(); inputs.First(v=>AutomationProperties.GetName(v)=="Valor (R$)").Text="1,50";
+                    inputs.First(v=>AutomationProperties.GetName(v)=="Motivo").Text="Lanche";Click(Find(modal,"Salvar"));
+                }catch(Exception ex){modalError=ex;modal.Close();}
+            }));
+            Click(Find(w,"+   Nova movimentação")); if(modalError!=null)throw modalError;Equal(-150L,db.Read().Movements.Last().Cents,"formulário de gasto");
+            w.Width=700;Click(Find(w,"Dashboard"));w.UpdateLayout();Equal(true,Desc<TextBlock>(w).Any(t=>t.Text=="Fluxo de caixa"),"janela estreita");
+            w.Close(); app.Shutdown();
+        }
+        [STAThread] public static int Main() {
+            Thread.CurrentThread.CurrentCulture=Rules.Br;folder=Path.Combine(Path.GetTempPath(),"ChaosControl-tests-"+Rules.Id());Directory.CreateDirectory(folder);
+            try {
+                Parsers();Balances();ImportExport();string path=FileAt("teste.sqlite3");
+                using(var db=new Database(path)){db.Change(s=>Example());Reject(()=>db.Change(s=>{s.Movements.Clear();s.Theme="inválido";return s;}),"rollback");Equal(3,db.Read().Movements.Count,"rollback mantém dados");}
+                using(var db=new Database(path)){Equal(13800L,db.Read().Total(Rules.Today),"reabertura do banco"); Interface(db);}
+                Console.WriteLine(checks+" verificações aprovadas.");return 0;
+            }catch(Exception ex){Console.Error.WriteLine(ex);return 1;}
+            finally{foreach(string file in Directory.GetFiles(folder))File.Delete(file);Directory.Delete(folder);}
+        }
+    }
+}

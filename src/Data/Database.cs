@@ -1,0 +1,77 @@
+﻿using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Runtime.InteropServices;
+using System.Text;
+
+namespace ChaosControl {
+    // A API C do SQLite faz parte do Windows 10/11. Textos são vinculados como UTF-16.
+    internal sealed class Database : IDisposable {
+        const string Lib="winsqlite3.dll";
+        [DllImport(Lib,CallingConvention=CallingConvention.Cdecl,CharSet=CharSet.Unicode)] static extern int sqlite3_open16(string file,out IntPtr db);
+        [DllImport(Lib,CallingConvention=CallingConvention.Cdecl)] static extern int sqlite3_close(IntPtr db);
+        [DllImport(Lib,CallingConvention=CallingConvention.Cdecl)] static extern IntPtr sqlite3_errmsg16(IntPtr db);
+        [DllImport(Lib,CallingConvention=CallingConvention.Cdecl,CharSet=CharSet.Unicode)] static extern int sqlite3_prepare16_v2(IntPtr db,string sql,int length,out IntPtr statement,IntPtr tail);
+        [DllImport(Lib,CallingConvention=CallingConvention.Cdecl)] static extern int sqlite3_step(IntPtr statement);
+        [DllImport(Lib,CallingConvention=CallingConvention.Cdecl)] static extern int sqlite3_finalize(IntPtr statement);
+        [DllImport(Lib,CallingConvention=CallingConvention.Cdecl,CharSet=CharSet.Unicode)] static extern int sqlite3_bind_text16(IntPtr statement,int i,string value,int length,IntPtr destroy);
+        [DllImport(Lib,CallingConvention=CallingConvention.Cdecl)] static extern int sqlite3_bind_int64(IntPtr statement,int i,long value);
+        [DllImport(Lib,CallingConvention=CallingConvention.Cdecl)] static extern int sqlite3_bind_null(IntPtr statement,int i);
+        [DllImport(Lib,CallingConvention=CallingConvention.Cdecl)] static extern IntPtr sqlite3_column_text16(IntPtr statement,int i);
+        [DllImport(Lib,CallingConvention=CallingConvention.Cdecl)] static extern int sqlite3_column_count(IntPtr statement);
+        IntPtr db;
+        public Database(string file) {
+            Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(file)));
+            try {
+                Check(sqlite3_open16(file,out db)); Query("PRAGMA foreign_keys=ON"); Query("PRAGMA busy_timeout=5000");
+                Query("CREATE TABLE IF NOT EXISTS settings (id INTEGER PRIMARY KEY CHECK(id=1), version INTEGER NOT NULL, theme TEXT NOT NULL)");
+                Query("INSERT OR IGNORE INTO settings VALUES(1,1,'claro')");
+                Query("CREATE TABLE IF NOT EXISTS movements(id TEXT PRIMARY KEY, day TEXT NOT NULL, cents INTEGER NOT NULL CHECK(cents<>0), reason TEXT NOT NULL, note TEXT)");
+                Query("CREATE TABLE IF NOT EXISTS pockets(id TEXT PRIMARY KEY, name TEXT NOT NULL, goal INTEGER CHECK(goal>0), color TEXT NOT NULL)");
+                Query("CREATE TABLE IF NOT EXISTS transfers(id TEXT PRIMARY KEY, pocket TEXT NOT NULL REFERENCES pockets(id) ON DELETE CASCADE, day TEXT NOT NULL, cents INTEGER NOT NULL CHECK(cents<>0))");
+            } catch { Dispose(); throw; }
+        }
+        void Check(int rc) { if(rc!=0) throw new IOException("Falha no banco local. "+Marshal.PtrToStringUni(sqlite3_errmsg16(db))); }
+        List<string[]> Query(string sql,params object[] args) {
+            IntPtr st; Check(sqlite3_prepare16_v2(db,sql,-1,out st,IntPtr.Zero));
+            try {
+                for(int i=0;i<args.Length;i++) {
+                    object a=args[i]; int pos=i+1;
+                    if(a==null) Check(sqlite3_bind_null(st,pos));
+                    else if(a is string) Check(sqlite3_bind_text16(st,pos,(string)a,-1,new IntPtr(-1)));
+                    else Check(sqlite3_bind_int64(st,pos,Convert.ToInt64(a)));
+                }
+                var result=new List<string[]>(); int rc;
+                while((rc=sqlite3_step(st))==100) {
+                    var row=new string[sqlite3_column_count(st)];
+                    for(int i=0;i<row.Length;i++) row[i]=Marshal.PtrToStringUni(sqlite3_column_text16(st,i));
+                    result.Add(row);
+                }
+                if(rc!=101) Check(rc); return result;
+            } finally { sqlite3_finalize(st); }
+        }
+        public Ledger Read() {
+            var s=Ledger.Empty(); var config=Query("SELECT version,theme FROM settings WHERE id=1")[0];
+            s.Version=int.Parse(config[0]); s.Theme=config[1];
+            foreach(var r in Query("SELECT id,day,cents,reason,note FROM movements ORDER BY rowid")) s.Movements.Add(new Movement{Id=r[0],Date=r[1],Cents=long.Parse(r[2]),Reason=r[3],Note=r[4]});
+            foreach(var r in Query("SELECT id,name,goal,color FROM pockets ORDER BY rowid")) s.Pockets.Add(new Pocket{Id=r[0],Name=r[1],Goal=r[2]==null?(long?)null:long.Parse(r[2]),Color=r[3]});
+            foreach(var r in Query("SELECT id,pocket,day,cents FROM transfers ORDER BY rowid")) s.Transfers.Add(new Transfer{Id=r[0],PocketId=r[1],Date=r[2],Cents=long.Parse(r[3])});
+            s.Validate(); return s;
+        }
+        // Um commit atômico reúne as quatro coleções, inclusive na restauração de backup.
+        public Ledger Change(Func<Ledger,Ledger> edit) {
+            Query("BEGIN IMMEDIATE");
+            try {
+                Ledger s=edit(Read()); s.Validate();
+                Query("DELETE FROM transfers"); Query("DELETE FROM pockets"); Query("DELETE FROM movements");
+                foreach(var m in s.Movements) Query("INSERT INTO movements VALUES(?,?,?,?,?)",m.Id,m.Date,m.Cents,m.Reason,m.Note);
+                foreach(var p in s.Pockets) Query("INSERT INTO pockets VALUES(?,?,?,?)",p.Id,p.Name,p.Goal,p.Color);
+                foreach(var t in s.Transfers) Query("INSERT INTO transfers VALUES(?,?,?,?)",t.Id,t.PocketId,t.Date,t.Cents);
+                Query("UPDATE settings SET theme=? WHERE id=1",s.Theme);
+                Query("COMMIT"); return s;
+            } catch { Query("ROLLBACK"); throw; }
+        }
+        public void Dispose() { if(db!=IntPtr.Zero) { sqlite3_close(db); db=IntPtr.Zero; } }
+    }
+}
