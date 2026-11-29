@@ -36,6 +36,7 @@ namespace ChaosControl {
                 Query("CREATE TABLE IF NOT EXISTS bank_book(profile INTEGER PRIMARY KEY, data TEXT NOT NULL)");
                 Query("CREATE TABLE IF NOT EXISTS movement_search(id TEXT PRIMARY KEY REFERENCES movements(id) ON DELETE CASCADE, added TEXT, document TEXT, tags TEXT)");
                 Query("CREATE TABLE IF NOT EXISTS reconciled_movements(id TEXT PRIMARY KEY REFERENCES movements(id) ON DELETE CASCADE)");
+                Query("CREATE TABLE IF NOT EXISTS floating_button(profile INTEGER PRIMARY KEY, x INTEGER NOT NULL, y INTEGER NOT NULL)");
                 Query("CREATE TABLE IF NOT EXISTS investment_links(id TEXT PRIMARY KEY REFERENCES movements(id) ON DELETE CASCADE)");
                 Query("CREATE TABLE IF NOT EXISTS cards(name TEXT PRIMARY KEY)");
             } catch { Dispose(); throw; }
@@ -65,6 +66,8 @@ namespace ChaosControl {
             if(preferences.Count>0)s.Overview=new System.Web.Script.Serialization.JavaScriptSerializer().Deserialize<OverviewOptions>(preferences[0][0]);
             var bank=Query("SELECT data FROM bank_book WHERE profile=1");
             if(bank.Count>0)s.Bank=new System.Web.Script.Serialization.JavaScriptSerializer{MaxJsonLength=64*1024*1024}.Deserialize<BankBook>(bank[0][0]);
+            var pos=Query("SELECT x,y FROM floating_button WHERE profile=1");
+            if(pos.Count>0){s.ButtonX=int.Parse(pos[0][0]);s.ButtonY=int.Parse(pos[0][1]);}
             s.Version=int.Parse(config[0]); s.Theme=config[1];
             foreach(var r in Query("SELECT m.id,day,cents,reason,note,account,category,card,pending,EXISTS(SELECT 1 FROM investment_links i WHERE i.id=m.id),(SELECT due FROM settled_due_dates s WHERE s.id=m.id),EXISTS(SELECT 1 FROM reconciled_movements r WHERE r.id=m.id),q.added,q.document,q.tags FROM movements m LEFT JOIN movement_search q ON q.id=m.id LEFT JOIN movement_details d ON m.id=d.id ORDER BY m.rowid")) s.Movements.Add(new Movement{Id=r[0],Date=r[1],Cents=long.Parse(r[2]),Reason=r[3],Note=r[4],Account=r[5],Category=r[6],CardName=r[7],Pending=r[8]=="1",Investment=r[9]=="1",OriginalDueDate=r[10],Reconciled=r[11]=="1",Added=r[12],Document=r[13],Tags=r[14]});
             foreach(var row in Query("SELECT name FROM cards ORDER BY rowid")) s.Cards.Add(row[0]);
@@ -90,10 +93,12 @@ namespace ChaosControl {
                 foreach(var m in s.Movements) Query("INSERT INTO movement_details VALUES(?,?,?,?,?)",m.Id,m.Account,m.Category,m.CardName,m.Pending?1:0);
                 foreach(var p in s.Pockets) Query("INSERT INTO pockets VALUES(?,?,?,?)",p.Id,p.Name,p.Goal,p.Color);
                 foreach(var t in s.Transfers) Query("INSERT INTO transfers VALUES(?,?,?,?)",t.Id,t.PocketId,t.Date,t.Cents);
+                SaveButtonPosition(s.ButtonX,s.ButtonY);
                 Query("UPDATE settings SET theme=? WHERE id=1",s.Theme);
                 Query("COMMIT"); return s;
             } catch { Query("ROLLBACK"); throw; }
         }
+        public void SaveButtonPosition(int x,int y){Query("INSERT OR REPLACE INTO floating_button VALUES(1,?,?)",x,y);}
         public void Dispose() { if(db!=IntPtr.Zero) { sqlite3_close(db); db=IntPtr.Zero; } }
     }
 }

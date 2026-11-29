@@ -6,7 +6,7 @@ using System.Threading;
 using System.Windows;
 [assembly:AssemblyTitle("Chaos Control")]
 [assembly:AssemblyProduct("Chaos Control")]
-[assembly:AssemblyVersion("1.7.0.0")]
+[assembly:AssemblyVersion("1.7.1.0")]
 namespace ChaosControl {
     internal static class App {
         [STAThread] static int Main() {

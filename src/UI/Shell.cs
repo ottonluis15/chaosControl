@@ -22,7 +22,7 @@ namespace ChaosControl {
             WindowStartupLocation=WindowStartupLocation.CenterScreen; FontFamily=new FontFamily("Segoe UI");
             UseLayoutRounding=true; TextOptions.SetTextFormattingMode(this,TextFormattingMode.Display);
             using(var stream=Assembly.GetExecutingAssembly().GetManifestResourceStream("Styles")) Resources.MergedDictionaries.Add((ResourceDictionary)XamlReader.Load(stream));
-            Palette(); Content=shell; Ref(shell,Panel.BackgroundProperty,"Canvas"); SetResourceReference(BackgroundProperty,"Canvas");
+            Palette(); var layers=new Grid();layers.Children.Add(shell);layers.Children.Add(buttonLayer);Content=layers; Ref(shell,Panel.BackgroundProperty,"Canvas"); SetResourceReference(BackgroundProperty,"Canvas");
             side.Background=Brush(Navy); side.Width=218; side.LastChildFill=true; DockPanel.SetDock(side,Dock.Left); shell.Children.Add(side);
             var brand=new StackPanel{Orientation=Orientation.Horizontal,Margin=new Thickness(18,28,4,36)};
             brand.Children.Add(new Border{Background=Brush("#7181FC"),CornerRadius=new CornerRadius(8),Width=34,Height=34,Child=Glyph("\uE9D9",18,"#FFFFFF")});
@@ -31,7 +31,7 @@ namespace ChaosControl {
             var foot=new TextBlock{Text="●   Armazenamento local",Foreground=Brush("#B6DAD2"),Margin=new Thickness(16,20,4,20),FontSize=11};
             DockPanel.SetDock(foot,Dock.Bottom); side.Children.Add(foot); DockPanel.SetDock(monthRail,Dock.Bottom); side.Children.Add(monthRail); side.Children.Add(nav);
             var main=new DockPanel(); shell.Children.Add(main);
-            var head=new DockPanel{Margin=new Thickness(26,15,26,15)}; add=Button("+   Nova movimentação",()=>MovementForm(null,page=="Dashboard"?DefaultDay:null),true); DockPanel.SetDock(add,Dock.Right); head.Children.Add(add);
+            var head=new DockPanel{Margin=new Thickness(26,15,26,15)}; SetupFloatingButton();
             var searchButton=BillIcon("\uE721","Buscar lançamentos",()=>{if(page!=SearchPage){searchReturn=page;Go(SearchPage);}});
             DockPanel.SetDock(searchButton,Dock.Right);searchButton.Margin=new Thickness(0,0,8,0);head.Children.Add(searchButton);
             crumb=Text("",13,"Muted"); crumb.VerticalAlignment=VerticalAlignment.Center; head.Children.Add(crumb);
@@ -82,7 +82,7 @@ namespace ChaosControl {
         void Go(string name) { statementReady=false; if(billFullscreen && name!=BillsPage) ToggleBillsFullscreen(); if(!dashboardReady && name!="Dashboard" && name!=StatementPage) state=db.Read(); page=name; Render(); scroll.ScrollToTop(); }
         void Render() {
             monthRail.Visibility=page=="Dashboard"?Visibility.Visible:Visibility.Collapsed;
-            Palette(); nav.Children.Clear(); body.Children.Clear();
+            PlaceFloatingButton(); Palette(); nav.Children.Clear(); body.Children.Clear();
             Nav("Dashboard","\uE80F",()=>Go("Dashboard")); Nav("Movimentações","\uE81C",()=>{month=0; year=0; Go("Movimentações");}); Nav(StatementPage,"\uE8A5",()=>Go(StatementPage)); Nav(BillsPage,"\uE8C7",()=>Go(BillsPage)); Nav(ExpensePage,"\uE9EB",()=>Go(ExpensePage)); Nav("Caixinhas","\uE7B8",()=>Go("Caixinhas")); Nav("Importar e exportar","\uE8B7",()=>Go("Importar e exportar")); Nav("Configurações","\uE713",()=>Go("Configurações"));
             crumb.Text="Finanças pessoais   /   "+page;
             if(page=="Dashboard") Dashboard(); else if(page=="Movimentações") History(); else if(page==SearchPage) SearchScreen(); else if(page==StatementPage) Statement(); else if(page==BillsPage) BillsScreen(); else if(page==ExpensePage) MonthlyExpenses(); else if(page=="Caixinhas") Pockets(); else if(page=="Configurações") Settings(); else ExchangePage();

@@ -1,5 +1,9 @@
 ﻿# Changelog
 
+## [1.7.1] — 2026-11-29
+
+- Botão flutuante de nova movimentação com arrasto por mouse ou toque, posição salva por perfil e restauração do canto inferior direito em Configurações.
+
 ## [1.7.0] — 2026-11-29
 
 - Busca global com filtros combináveis e paginação para movimentações e as duas pontas de transferências entre contas.

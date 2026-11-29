@@ -14,6 +14,12 @@ using System.Windows.Threading;
 using System.Xml.Linq;
 
 namespace ChaosControl {
+    internal sealed partial class MainWindow {
+        internal void TestButtonDrag(){
+            var p=new Point(Canvas.GetLeft(add)+20,Canvas.GetTop(add)+20);
+            BeginPress(p);MovePress(new Point(-200,-200));EndPress(new Point(-200,-200));
+        }
+    }
     internal static class Tests {
         static int checks; static string folder;
         static string FileAt(string name) {return Path.Combine(folder,name);}
@@ -214,9 +220,17 @@ namespace ChaosControl {
                     inputs.First(v=>AutomationProperties.GetName(v)=="Motivo").Text="Lanche";Click(Find(modal,"Salvar"));
                 }catch(Exception ex){modalError=ex;modal.Close();}
             }));
-            Click(Find(w,"+   Nova movimentação")); if(modalError!=null)throw modalError;Equal(-150L,db.Read().Movements.Last().Cents,"formulário de gasto");
+            Click(Find(w,"Nova movimentação")); if(modalError!=null)throw modalError;Equal(-150L,db.Read().Movements.Last().Cents,"formulário de gasto");
             w.Width=700;Click(Find(w,"Dashboard"));w.UpdateLayout();Equal(true,Desc<TextBlock>(w).Any(t=>t.Text=="Cartões de crédito"),"janela estreita");
-            w.Close(); PopulatedOverview(); app.Shutdown();
+            w.TestButtonDrag();Equal(0,db.Read().ButtonX,"arrasto limitado à esquerda");Equal(0,db.Read().ButtonY,"arrasto limitado ao topo");
+            w.Close();
+            var reopened=new MainWindow(db){ShowInTaskbar=false,ShowActivated=false,WindowStartupLocation=WindowStartupLocation.Manual,Left=-31000,Top=-31000};
+            reopened.Show();reopened.Dispatcher.Invoke(DispatcherPriority.ApplicationIdle,new Action(()=>{}));reopened.UpdateLayout();
+            var fab=Find(reopened,"Nova movimentação");Equal(12.0,Canvas.GetLeft(fab),"posição restaurada ao abrir");Equal(12.0,Canvas.GetTop(fab),"altura restaurada");
+            Click(Find(reopened,"Configurações"));Click(Find(reopened,"Restaurar canto inferior direito"));Equal(10000,db.Read().ButtonX,"posição padrão salva");
+            reopened.Width=700;reopened.Height=520;reopened.UpdateLayout();var layer=(Canvas)fab.Parent;
+            Equal(true,Canvas.GetLeft(fab)+fab.Width<=layer.ActualWidth && Canvas.GetTop(fab)+fab.Height<=layer.ActualHeight,"botão visível após redimensionar");
+            reopened.Close(); PopulatedOverview(); app.Shutdown();
         }
         [STAThread] public static int Main() {
             Thread.CurrentThread.CurrentCulture=Rules.Br;folder=Path.Combine(Path.GetTempPath(),"ChaosControl-tests-"+Rules.Id());Directory.CreateDirectory(folder);

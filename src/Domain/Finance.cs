@@ -46,7 +46,9 @@ namespace ChaosControl {
     public sealed class Ledger {
         public OverviewOptions Overview {get;set;}
         public BankBook Bank {get;set;}
-        public Ledger() { Bank=new BankBook(); Overview=new OverviewOptions(); Cards=new List<string>(); }
+        public int ButtonX {get;set;}
+        public int ButtonY {get;set;}
+        public Ledger() { ButtonX=ButtonY=10000; Bank=new BankBook(); Overview=new OverviewOptions(); Cards=new List<string>(); }
         public List<string> Cards { get; set; }
         public int Version { get; set; }
         public string Theme { get; set; }
@@ -71,7 +73,7 @@ namespace ChaosControl {
             Rules.Require(Version==1 && (Theme=="claro" || Theme=="escuro") && Movements!=null && Pockets!=null && Transfers!=null,"Estrutura ou versão de backup inválida.");
             Rules.Require(Cards!=null && Cards.Distinct(StringComparer.OrdinalIgnoreCase).Count()==Cards.Count,"Lista de cartões inválida.");
             foreach(var card in Cards) Rules.Text(card,60,true);
-            Rules.Require(Overview!=null,"Preferências ausentes."); Overview.Validate(); Rules.Require(Bank!=null,"Dados bancários ausentes.");Bank.Validate();
+            Rules.Require(Overview!=null,"Preferências ausentes."); Overview.Validate(); Rules.Require(ButtonX>=0 && ButtonX<=10000 && ButtonY>=0 && ButtonY<=10000,"Posição do botão inválida."); Rules.Require(Bank!=null,"Dados bancários ausentes.");Bank.Validate();
             var ids=new HashSet<string>();
             foreach (var m in Movements) {
                 Rules.Require(m!=null,"Movimentação vazia."); Rules.Unique(ids,m.Id);

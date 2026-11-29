@@ -68,6 +68,7 @@ namespace ChaosControl {
             p.Children.Add(Text("Tema atual · "+(state.Theme=="claro"?"Claro":"Escuro"),14,"Muted"));
             var light=Button("Claro",()=>Change(s=>s.Theme="claro"),state.Theme=="claro"); var dark=Button("Escuro",()=>Change(s=>s.Theme="escuro"),state.Theme=="escuro");
             var a=Actions(light,dark); a.Margin=new Thickness(0,14,0,0); p.Children.Add(a); body.Children.Add(Card(p));
+            var placement=PanelTitle("Botão de nova movimentação","Arraste o botão + com o mouse ou por toque.");placement.Children.Add(Button("Restaurar canto inferior direito",()=>StorePosition(10000,10000)));body.Children.Add(Card(placement));
         }
         void Pockets() {
             Heading("Caixinhas","Separe dinheiro para seus objetivos. Depósitos reduzem o disponível e retiradas devolvem o valor ao disponível.");
