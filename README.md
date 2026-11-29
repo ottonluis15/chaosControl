@@ -1,4 +1,4 @@
-﻿# Chaos Control 1.1.0
+﻿# Chaos Control 1.3.0
 
 Controle financeiro pessoal para uma pessoa, em português do Brasil. O aplicativo abre com um banco vazio. Seus lançamentos, reservas e preferências ficam no perfil do Windows e funcionam offline.
 
@@ -30,6 +30,20 @@ O leitor e o escritor de Excel usam as APIs locais de ZIP e XML do .NET para o f
 | Distribuição | [build.ps1](build.ps1) | Compilação local, testes e geração do instalador |
 | Distribuição | [installer/ChaosControl.nsi](installer/ChaosControl.nsi) | Instalação por usuário, atalho no menu Iniciar e desinstalação |
 
+### Personalizar a visão geral
+
+Clique na engrenagem, escolha de uma a três colunas e marque os painéis que deseja ver. O checkbox do cabeçalho atua sobre os resultados do filtro. O contador inclui todos os painéis selecionados. **Salvar** aplica as escolhas e as grava no SQLite do perfil do Windows. Em janelas estreitas, a grade reduz as colunas para preservar a leitura.
+
+Marque **Vinculado a investimento** no formulário de uma movimentação para controlar sua inclusão nos cálculos da visão geral.
+
+### Visão geral mensal
+
+Use as setas do mês na barra lateral. **Confirmado** acumula as movimentações confirmadas até hoje ou até o fim do mês consultado, o que vier primeiro. **Projetado** acumula todas até o fim desse mês. As caixas de seleção controlam o total da tabela. O disponível geral desconta as reservas das caixinhas.
+
+Em **Contas a pagar**, use **Incluir despesa** para cadastrar uma saída pendente com data no mês escolhido. Ao pagar, abra a movimentação em modo de edição e altere a situação para **Confirmada**. Para criar uma conta, digite seu nome no campo **Conta** de um lançamento. Movimentações antigas usam **Conta principal** e o motivo como categoria quando não houver categoria informada.
+
+Em **Cartões de crédito**, cadastre um apelido e selecione o cartão ao registrar uma compra. O card soma as despesas associadas pela data do lançamento. Os gráficos de resultado e de despesas alternam entre pizza e barras. O backup JSON inclui os cartões e os novos campos. A planilha continua usando o formato mensal de intercâmbio.
+
 ## 2. Modelo de dados
 
 | Tabela | Colunas principais | Relação e significado |
@@ -56,13 +70,13 @@ O saldo atual considera lançamentos datados até hoje. Os resumos mensais e anu
 
 ## 4. Instalar, executar e usar
 
-**Com o instalador.** Extraia o ZIP e execute `ChaosControl-Setup-1.1.0.exe`. Siga o assistente e abra **Chaos Control** no menu Iniciar. A instalação em seu perfil dispensa acesso de administrador. O instalador desta edição não possui assinatura digital.
+**Com o instalador.** Extraia o ZIP e execute `ChaosControl-Setup-1.3.0.exe`. Siga o assistente e abra **Chaos Control** no menu Iniciar. A instalação em seu perfil dispensa acesso de administrador. O instalador desta edição não possui assinatura digital.
 
 **Com o código-fonte.** Abra o PowerShell na pasta que contém `build.ps1` e execute os comandos abaixo. A compilação usa o compilador C# do .NET Framework e as bibliotecas do Windows.
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File .\build.ps1
-.\dist\1.1.0\ChaosControl.exe
+.\dist\1.3.0\ChaosControl.exe
 ```
 
 ### Registrar e consultar
@@ -119,7 +133,7 @@ Se o NSIS estiver em outro diretório, indique o compilador:
 powershell -NoProfile -ExecutionPolicy Bypass -File .\build.ps1 -Installer -NsisPath "C:\Ferramentas\NSIS\makensis.exe"
 ```
 
-O executável e o instalador ficam em `dist\1.1.0\ChaosControl.exe` e `dist\1.1.0\ChaosControl-Setup-1.1.0.exe`. Para compartilhar o aplicativo com outra pessoa, basta enviar o instalador.
+O executável e o instalador ficam em `dist\1.3.0\ChaosControl.exe` e `dist\1.3.0\ChaosControl-Setup-1.3.0.exe`. Para compartilhar o aplicativo com outra pessoa, basta enviar o instalador.
 
 ## 6. Melhorias futuras sugeridas
 

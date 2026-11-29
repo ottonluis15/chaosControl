@@ -18,7 +18,7 @@ namespace ChaosControl {
         readonly StackPanel nav=new StackPanel(); TextBlock crumb; Button add; ScrollViewer scroll;
         const string Accent="#4858CA", Navy="#172142", SideText="#C4CBE4";
         public MainWindow(Database database) {
-            db=database; state=db.Read(); Title="Chaos Control"; Width=1180; Height=820; MinWidth=700; MinHeight=520;
+            db=database; state=Ledger.Empty(); Title="Chaos Control"; Width=1180; Height=820; MinWidth=700; MinHeight=520;
             WindowStartupLocation=WindowStartupLocation.CenterScreen; FontFamily=new FontFamily("Segoe UI");
             UseLayoutRounding=true; TextOptions.SetTextFormattingMode(this,TextFormattingMode.Display);
             using(var stream=Assembly.GetExecutingAssembly().GetManifestResourceStream("Styles")) Resources.MergedDictionaries.Add((ResourceDictionary)XamlReader.Load(stream));
@@ -29,9 +29,9 @@ namespace ChaosControl {
             brand.Children.Add(new TextBlock{Text="Chaos Control",FontSize=18,FontWeight=FontWeights.SemiBold,Foreground=Brush("#FFFFFF"),Margin=new Thickness(9,3,0,0)});
             DockPanel.SetDock(brand,Dock.Top); side.Children.Add(brand);
             var foot=new TextBlock{Text="●   Armazenamento local",Foreground=Brush("#B6DAD2"),Margin=new Thickness(16,20,4,20),FontSize=11};
-            DockPanel.SetDock(foot,Dock.Bottom); side.Children.Add(foot); side.Children.Add(nav);
+            DockPanel.SetDock(foot,Dock.Bottom); side.Children.Add(foot); DockPanel.SetDock(monthRail,Dock.Bottom); side.Children.Add(monthRail); side.Children.Add(nav);
             var main=new DockPanel(); shell.Children.Add(main);
-            var head=new DockPanel{Margin=new Thickness(26,15,26,15)}; add=Button("+   Nova movimentação",()=>MovementForm(null),true); DockPanel.SetDock(add,Dock.Right); head.Children.Add(add);
+            var head=new DockPanel{Margin=new Thickness(26,15,26,15)}; add=Button("+   Nova movimentação",()=>MovementForm(null,page=="Dashboard"?DefaultDay:null),true); DockPanel.SetDock(add,Dock.Right); head.Children.Add(add);
             crumb=Text("",13,"Muted"); crumb.VerticalAlignment=VerticalAlignment.Center; head.Children.Add(crumb);
             var band=new Border{Child=head,BorderThickness=new Thickness(0,0,0,1)}; Ref(band,Border.BackgroundProperty,"Surface"); Ref(band,Border.BorderBrushProperty,"Edge"); DockPanel.SetDock(band,Dock.Top); main.Children.Add(band);
             scroll=new ScrollViewer{Content=body,VerticalScrollBarVisibility=ScrollBarVisibility.Auto,HorizontalScrollBarVisibility=ScrollBarVisibility.Disabled}; main.Children.Add(scroll); body.Margin=new Thickness(26,20,26,25);
@@ -77,8 +77,9 @@ namespace ChaosControl {
             row.Children.Add(new TextBlock{Text=name,Margin=new Thickness(10,0,0,0),Foreground=Brush(active?"#FFFFFF":SideText),FontSize=13});
             row.Children[1].Visibility=side.Width<100?Visibility.Collapsed:Visibility.Visible; b.ToolTip=name; b.Content=row; AutomationProperties.SetName(b,name); nav.Children.Add(b);
         }
-        void Go(string name) { page=name; Render(); scroll.ScrollToTop(); }
+        void Go(string name) { if(!dashboardReady && name!="Dashboard") state=db.Read(); page=name; Render(); scroll.ScrollToTop(); }
         void Render() {
+            monthRail.Visibility=page=="Dashboard"?Visibility.Visible:Visibility.Collapsed;
             Palette(); nav.Children.Clear(); body.Children.Clear();
             Nav("Dashboard","\uE80F",()=>Go("Dashboard")); Nav("Movimentações","\uE81C",()=>{month=0; year=0; Go("Movimentações");}); Nav("Caixinhas","\uE7B8",()=>Go("Caixinhas")); Nav("Importar e exportar","\uE8B7",()=>Go("Importar e exportar")); Nav("Configurações","\uE713",()=>Go("Configurações"));
             crumb.Text="Finanças pessoais   /   "+page;

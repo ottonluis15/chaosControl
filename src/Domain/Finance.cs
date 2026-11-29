@@ -11,6 +11,11 @@ namespace ChaosControl {
         public long Cents { get; set; }
         public string Reason { get; set; }
         public string Note { get; set; }
+        public string Account { get; set; }
+        public string Category { get; set; }
+        public string CardName { get; set; }
+        public bool Investment { get; set; }
+        public bool Pending { get; set; }
     }
     public sealed class Pocket {
         public string Id { get; set; }
@@ -24,7 +29,21 @@ namespace ChaosControl {
         public string Date { get; set; }
         public long Cents { get; set; }
     }
+    public sealed class OverviewOptions {
+        public static readonly string[] Names={"Saldos de caixa","Contas a pagar","Últimos lançamentos","Resultado do mês","Despesas por categoria","Cartões de crédito","Balanço patrimonial","Contas a receber","Despesas por centro","Fluxo de caixa","Metas de despesa"};
+        public int Columns {get;set;}
+        public bool Scroll {get;set;}
+        public bool Investments {get;set;}
+        public List<string> Visible {get;set;}
+        public OverviewOptions(){Columns=3;Scroll=true;Investments=true;Visible=Names.Take(6).ToList();}
+        public void Validate(){
+            Rules.Require(Columns>=1 && Columns<=3 && Visible!=null && Visible.All(Names.Contains) && Visible.Distinct().Count()==Visible.Count,"Preferências da visão geral inválidas.");
+        }
+    }
     public sealed class Ledger {
+        public OverviewOptions Overview {get;set;}
+        public Ledger() { Overview=new OverviewOptions(); Cards=new List<string>(); }
+        public List<string> Cards { get; set; }
         public int Version { get; set; }
         public string Theme { get; set; }
         public List<Movement> Movements { get; set; }
@@ -32,10 +51,10 @@ namespace ChaosControl {
         // A ordem de inserção preserva o histórico, inclusive no mesmo dia.
         public List<Transfer> Transfers { get; set; }
         public static Ledger Empty() {
-            return new Ledger { Version=1, Theme="claro", Movements=new List<Movement>(), Pockets=new List<Pocket>(), Transfers=new List<Transfer>() };
+            return new Ledger { Version=1, Theme="escuro", Movements=new List<Movement>(), Pockets=new List<Pocket>(), Transfers=new List<Transfer>() };
         }
         public long Reserved(string id=null) { return Transfers.Where(t=>id==null || t.PocketId==id).Sum(t=>t.Cents); }
-        public long Total(string day) { return Movements.Where(m=>String.CompareOrdinal(m.Date,day)<=0).Sum(m=>m.Cents); }
+        public long Total(string day) { return Movements.Where(m=>!m.Pending && String.CompareOrdinal(m.Date,day)<=0).Sum(m=>m.Cents); }
         public long Available(string day) { return checked(Total(day)-Reserved()); }
         public void Move(string id, long cents) {
             Rules.Require(Pockets.Any(p=>p.Id==id),"Caixinha desconhecida.");
@@ -46,9 +65,13 @@ namespace ChaosControl {
         }
         public void Validate() {
             Rules.Require(Version==1 && (Theme=="claro" || Theme=="escuro") && Movements!=null && Pockets!=null && Transfers!=null,"Estrutura ou versão de backup inválida.");
+            Rules.Require(Cards!=null && Cards.Distinct(StringComparer.OrdinalIgnoreCase).Count()==Cards.Count,"Lista de cartões inválida.");
+            foreach(var card in Cards) Rules.Text(card,60,true);
+            Rules.Require(Overview!=null,"Preferências ausentes."); Overview.Validate();
             var ids=new HashSet<string>();
             foreach (var m in Movements) {
                 Rules.Require(m!=null,"Movimentação vazia."); Rules.Unique(ids,m.Id);
+                Rules.Text(m.Account,60,false); Rules.Text(m.Category,60,false); Rules.Require(m.CardName==null || Cards.Contains(m.CardName),"Cartão desconhecido.");
                 Rules.CheckDate(m.Date); Rules.Amount(m.Cents); Rules.Text(m.Reason,140,true); Rules.Text(m.Note,2000,false);
             }
             var balances=new Dictionary<string,long>();

@@ -26,10 +26,14 @@ namespace ChaosControl {
             try {
                 Check(sqlite3_open16(file,out db)); Query("PRAGMA foreign_keys=ON"); Query("PRAGMA busy_timeout=5000");
                 Query("CREATE TABLE IF NOT EXISTS settings (id INTEGER PRIMARY KEY CHECK(id=1), version INTEGER NOT NULL, theme TEXT NOT NULL)");
-                Query("INSERT OR IGNORE INTO settings VALUES(1,1,'claro')");
+                Query("INSERT OR IGNORE INTO settings VALUES(1,1,'escuro')");
                 Query("CREATE TABLE IF NOT EXISTS movements(id TEXT PRIMARY KEY, day TEXT NOT NULL, cents INTEGER NOT NULL CHECK(cents<>0), reason TEXT NOT NULL, note TEXT)");
                 Query("CREATE TABLE IF NOT EXISTS pockets(id TEXT PRIMARY KEY, name TEXT NOT NULL, goal INTEGER CHECK(goal>0), color TEXT NOT NULL)");
                 Query("CREATE TABLE IF NOT EXISTS transfers(id TEXT PRIMARY KEY, pocket TEXT NOT NULL REFERENCES pockets(id) ON DELETE CASCADE, day TEXT NOT NULL, cents INTEGER NOT NULL CHECK(cents<>0))");
+                Query("CREATE TABLE IF NOT EXISTS movement_details(id TEXT PRIMARY KEY REFERENCES movements(id) ON DELETE CASCADE, account TEXT, category TEXT, card TEXT, pending INTEGER NOT NULL)");
+                Query("CREATE TABLE IF NOT EXISTS overview_preferences(profile INTEGER PRIMARY KEY CHECK(profile=1), options TEXT NOT NULL)");
+                Query("CREATE TABLE IF NOT EXISTS investment_links(id TEXT PRIMARY KEY REFERENCES movements(id) ON DELETE CASCADE)");
+                Query("CREATE TABLE IF NOT EXISTS cards(name TEXT PRIMARY KEY)");
             } catch { Dispose(); throw; }
         }
         void Check(int rc) { if(rc!=0) throw new IOException("Falha no banco local. "+Marshal.PtrToStringUni(sqlite3_errmsg16(db))); }
@@ -53,8 +57,11 @@ namespace ChaosControl {
         }
         public Ledger Read() {
             var s=Ledger.Empty(); var config=Query("SELECT version,theme FROM settings WHERE id=1")[0];
+            var preferences=Query("SELECT options FROM overview_preferences WHERE profile=1");
+            if(preferences.Count>0)s.Overview=new System.Web.Script.Serialization.JavaScriptSerializer().Deserialize<OverviewOptions>(preferences[0][0]);
             s.Version=int.Parse(config[0]); s.Theme=config[1];
-            foreach(var r in Query("SELECT id,day,cents,reason,note FROM movements ORDER BY rowid")) s.Movements.Add(new Movement{Id=r[0],Date=r[1],Cents=long.Parse(r[2]),Reason=r[3],Note=r[4]});
+            foreach(var r in Query("SELECT m.id,day,cents,reason,note,account,category,card,pending,EXISTS(SELECT 1 FROM investment_links i WHERE i.id=m.id) FROM movements m LEFT JOIN movement_details d ON m.id=d.id ORDER BY m.rowid")) s.Movements.Add(new Movement{Id=r[0],Date=r[1],Cents=long.Parse(r[2]),Reason=r[3],Note=r[4],Account=r[5],Category=r[6],CardName=r[7],Pending=r[8]=="1",Investment=r[9]=="1"});
+            foreach(var row in Query("SELECT name FROM cards ORDER BY rowid")) s.Cards.Add(row[0]);
             foreach(var r in Query("SELECT id,name,goal,color FROM pockets ORDER BY rowid")) s.Pockets.Add(new Pocket{Id=r[0],Name=r[1],Goal=r[2]==null?(long?)null:long.Parse(r[2]),Color=r[3]});
             foreach(var r in Query("SELECT id,pocket,day,cents FROM transfers ORDER BY rowid")) s.Transfers.Add(new Transfer{Id=r[0],PocketId=r[1],Date=r[2],Cents=long.Parse(r[3])});
             s.Validate(); return s;
@@ -66,6 +73,11 @@ namespace ChaosControl {
                 Ledger s=edit(Read()); s.Validate();
                 Query("DELETE FROM transfers"); Query("DELETE FROM pockets"); Query("DELETE FROM movements");
                 foreach(var m in s.Movements) Query("INSERT INTO movements VALUES(?,?,?,?,?)",m.Id,m.Date,m.Cents,m.Reason,m.Note);
+                Query("INSERT OR REPLACE INTO overview_preferences VALUES(1,?)",new System.Web.Script.Serialization.JavaScriptSerializer().Serialize(s.Overview));
+                foreach(var m in s.Movements) if(m.Investment) Query("INSERT INTO investment_links VALUES(?)",m.Id);
+                Query("DELETE FROM cards");
+                foreach(var card in s.Cards) Query("INSERT INTO cards VALUES(?)",card);
+                foreach(var m in s.Movements) Query("INSERT INTO movement_details VALUES(?,?,?,?,?)",m.Id,m.Account,m.Category,m.CardName,m.Pending?1:0);
                 foreach(var p in s.Pockets) Query("INSERT INTO pockets VALUES(?,?,?,?)",p.Id,p.Name,p.Goal,p.Color);
                 foreach(var t in s.Transfers) Query("INSERT INTO transfers VALUES(?,?,?,?)",t.Id,t.PocketId,t.Date,t.Cents);
                 Query("UPDATE settings SET theme=? WHERE id=1",s.Theme);

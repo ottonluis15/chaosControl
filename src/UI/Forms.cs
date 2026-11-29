@@ -42,16 +42,22 @@ namespace ChaosControl {
                 ok.Margin=new Thickness(8,0,0,0); ok.IsDefault=verification==null; ok.IsEnabled=ready(); buttons.Children.Add(ok); return Window.ShowDialog()==true;
             }
         }
-        void MovementForm(Movement original) {
+        void MovementForm(Movement original,string defaultDay=null,bool payable=false) {
             var f=new Form(this,original==null?"Nova movimentação":"Editar movimentação");
             var type=f.Choose("Tipo",new[]{"Ganho","Gasto"},original==null || original.Cents<0?1:0);
-            var day=f.Input("Data (dd/mm/aaaa)",Rules.Display(original==null?Rules.Today:original.Date),10);
+            var day=f.Input("Data (dd/mm/aaaa)",Rules.Display(original==null?(defaultDay??Rules.Today):original.Date),10);
             var amount=f.Input("Valor (R$)",original==null?"":(Math.Abs(original.Cents)/100m).ToString("0.00",Rules.Br),27);
             var reason=f.Input("Motivo",original==null?"":original.Reason,140);
+            var account=f.Input("Conta",original==null?"Conta principal":original.Account??"Conta principal",60);
+            var category=f.Input("Categoria (opcional)",original==null?"":original.Category,60);
+            var status=f.Choose("Situação",new[]{"Confirmada","Pendente"},(original==null?payable:original.Pending)?1:0);
+            var cards=new[]{"Sem cartão"}.Concat(state.Cards).ToArray();
+            var card=f.Choose("Cartão",cards,original==null?0:Math.Max(0,Array.IndexOf(cards,original.CardName)));
+            var investment=new CheckBox{Content="Vinculado a investimento",IsChecked=original!=null && original.Investment};f.Add(investment);
             var note=f.Input("Observação (opcional)",original==null?"":original.Note,2000,true);
             f.Run("Salvar",()=>{
                 long cents=Rules.ParseMoney(amount.Text); Rules.Require(cents>0,"Digite o valor positivo e escolha Ganho ou Gasto.");
-                var item=new Movement{Id=original==null?Rules.Id():original.Id,Date=Rules.Iso(Rules.ParseDate(day.Text,null,null)),Cents=type.SelectedIndex==0?cents:-cents,Reason=reason.Text.Trim(),Note=note.Text.Trim()};
+                var item=new Movement{Id=original==null?Rules.Id():original.Id,Date=Rules.Iso(Rules.ParseDate(day.Text,null,null)),Cents=type.SelectedIndex==0?cents:-cents,Reason=reason.Text.Trim(),Note=note.Text.Trim(),Account=String.IsNullOrWhiteSpace(account.Text)?"Conta principal":account.Text.Trim(),Category=category.Text.Trim(),CardName=card.SelectedIndex>0?cards[card.SelectedIndex]:null,Pending=status.SelectedIndex==1,Investment=investment.IsChecked==true};
                 Change(s=>{ if(original==null) s.Movements.Add(item); else s.Movements[s.Movements.FindIndex(m=>m.Id==item.Id)]=item; });
             });
         }

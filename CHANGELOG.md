@@ -1,4 +1,16 @@
-# Changelog
+﻿# Changelog
+
+## [1.3.0] — 2026-11-29
+
+- Personalização da visão geral com até três colunas, rolagem por painel e seleção de painéis com busca.
+- Preferências salvas no SQLite do perfil do Windows e incluídas no backup JSON.
+- Opção de marcar lançamentos vinculados a investimentos e incluí-los ou excluí-los da visão geral.
+
+## [1.2.0] — 2026-11-29
+
+- Visão geral mensal com seis cards, seletor lateral de mês e grade adaptável de uma a três colunas.
+- Saldos confirmados e projetados por conta, despesas pendentes e gráficos de resultado e categorias em pizza ou barras.
+- Cadastro de cartões por apelido e associação de conta, categoria, cartão e situação ao lançamento.
 
 ## [1.1.0] — 2026-11-29
 

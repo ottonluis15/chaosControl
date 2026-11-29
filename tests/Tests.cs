@@ -122,10 +122,52 @@ namespace ChaosControl {
             Click(Find(owner,"Setembro · Saldo "+Rules.Money(14000)));
             Equal(true,Find(owner,"Ativar modo de edição").IsVisible,"mês reabre em consulta");
         }
+        static void PopulatedOverview() {
+            using(var db=new Database(FileAt("overview-screen.sqlite3"))) {
+                var ledger=Ledger.Empty();var gain=M(Rules.Today,12000,"Bolsa");gain.Account="Carteira";gain.Investment=true;
+                var cost=M(Rules.Today,-3000,"Ônibus");cost.Pending=true;cost.CardName="Transporte";cost.Category="Mobilidade";
+                ledger.Cards.Add("Transporte");ledger.Movements.Add(gain);ledger.Movements.Add(cost);db.Change(old=>ledger);
+                var window=new MainWindow(db){ShowInTaskbar=false,ShowActivated=false,Left=-31000,Top=-31000,WindowStartupLocation=WindowStartupLocation.Manual};
+                window.Show();window.Dispatcher.Invoke(DispatcherPriority.ApplicationIdle,new Action(()=>{}));window.UpdateLayout();
+                Func<string,bool> visible=value=>Desc<TextBlock>(window).Any(t=>t.Text==value);
+                Equal(true,visible("Total a pagar · "+Rules.Money(3000)),"pendência do mês");
+                Equal(true,visible("Mobilidade"),"despesa agrupada por categoria");
+                var check=Desc<CheckBox>(window).First(c=>((TextBlock)c.Content).Text=="Carteira");
+                var total=Desc<TextBlock>(window).First(t=>t.Text=="Total");
+                var grid=(Grid)total.Parent;
+                Equal(Rules.Money(12000),((TextBlock)grid.Children[1]).Text,"total confirmado no card");
+                Equal(Rules.Money(9000),((TextBlock)grid.Children[2]).Text,"total projetado no card");
+                check.IsChecked=false;check.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                Equal(Rules.Money(-3000),((TextBlock)grid.Children[2]).Text,"checkbox exclui a conta do total");
+                Click(Find(window,"Pizza"));window.UpdateLayout();Equal(true,Desc<Canvas>(window).Any(c=>c.Width==100),"gráfico de pizza");
+                Click(Find(window,"Mês anterior"));window.UpdateLayout();Equal(false,visible("Mobilidade"),"navegação filtra despesas");
+                window.Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle,new Action(()=>{
+                    var modal=window.OwnedWindows.OfType<Window>().Single();
+                    var filter=Desc<TextBox>(modal).Single();filter.Text="Fluxo";
+                    var master=Desc<CheckBox>(modal).First(c=>Object.Equals(c.Content,"Exibir"));
+                    var radio=Desc<RadioButton>(modal).First(r=>AutomationProperties.GetName(r)=="Considerar despesas e receitas vinculadas a investimentos · Não");radio.IsChecked=true;
+                    Desc<RadioButton>(modal).First(r=>AutomationProperties.GetName(r)=="Layout · 1 coluna").IsChecked=true;
+                    Desc<RadioButton>(modal).First(r=>AutomationProperties.GetName(r)=="Barra de rolagem nos painéis · Não").IsChecked=true;
+                    master.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                    Click(Find(modal,"Salvar"));
+                }));
+                Click(Find(window,"⚙  Personalizar visão geral"));window.UpdateLayout();
+                var savedPrefs=db.Read().Overview;
+                Equal(1,savedPrefs.Columns,"layout salvo");Equal(false,savedPrefs.Scroll,"rolagem salva");Equal(false,savedPrefs.Investments,"investimentos salvos");
+                Click(Find(window,"Próximo mês"));window.UpdateLayout();Equal(false,visible("Bolsa"),"receita de investimento oculta");Equal(true,visible("Ônibus"),"despesa comum visível");
+                Equal(true,visible("Fluxo de caixa"),"painel aplicado ao salvar");
+                Equal(7,db.Read().Overview.Visible.Count,"preferência persistida sem perder painéis filtrados");
+                window.Close();
+            }
+        }
         static void Interface(Database db) {
             var app=new Application{ShutdownMode=ShutdownMode.OnExplicitShutdown};
             var w=new MainWindow(db){ShowInTaskbar=false,ShowActivated=false,Left=-31000,Top=-31000,WindowStartupLocation=WindowStartupLocation.Manual};w.Show();w.UpdateLayout();
+            w.Dispatcher.Invoke(DispatcherPriority.ApplicationIdle,new Action(()=>{}));w.UpdateLayout();
             Equal(true,Desc<TextBlock>(w).Any(t=>t.Text=="Visão geral"),"dashboard");
+            foreach(var title in new[]{"Saldos de caixa","Contas a pagar","Últimos lançamentos","Resultado do mês","Despesas por categoria","Cartões de crédito"})
+                Equal(true,Desc<TextBlock>(w).Any(t=>t.Text==title),"card "+title);
+            Click(Find(w,"Mês anterior"));Click(Find(w,"Próximo mês"));
             Click(Find(w,"Movimentações")); Click(Find(w,"2024 · Saldo "+Rules.Money(13800)));Click(Find(w,"Setembro · Saldo "+Rules.Money(13800))); w.UpdateLayout();var g=Desc<DataGrid>(w).Single(); Equal(3,g.Items.Count,"ano → mês → tabela");
             Desc<TextBox>(w).First().Text="Bala";Equal(1,g.Items.Count,"busca");EditMode(w,db,g);Click(Find(w,"Caixinhas"));Click(Find(w,"Importar e exportar")); Click(Find(w,"Configurações")); Click(Find(w,"Escuro"));Equal("escuro",db.Read().Theme,"salvar tema");
             Exception modalError=null;
@@ -137,13 +179,22 @@ namespace ChaosControl {
                 }catch(Exception ex){modalError=ex;modal.Close();}
             }));
             Click(Find(w,"+   Nova movimentação")); if(modalError!=null)throw modalError;Equal(-150L,db.Read().Movements.Last().Cents,"formulário de gasto");
-            w.Width=700;Click(Find(w,"Dashboard"));w.UpdateLayout();Equal(true,Desc<TextBlock>(w).Any(t=>t.Text=="Fluxo de caixa"),"janela estreita");
-            w.Close(); app.Shutdown();
+            w.Width=700;Click(Find(w,"Dashboard"));w.UpdateLayout();Equal(true,Desc<TextBlock>(w).Any(t=>t.Text=="Cartões de crédito"),"janela estreita");
+            w.Close(); PopulatedOverview(); app.Shutdown();
         }
         [STAThread] public static int Main() {
             Thread.CurrentThread.CurrentCulture=Rules.Br;folder=Path.Combine(Path.GetTempPath(),"ChaosControl-tests-"+Rules.Id());Directory.CreateDirectory(folder);
             try {
-                Parsers();Balances();ImportExport();string path=FileAt("teste.sqlite3");
+                Parsers();Balances();ImportExport();
+                using(var db=new Database(FileAt("dashboard.sqlite3"))) {
+                    var s=Example();s.Cards.Add("Viagem");var expense=s.Movements[0];expense.Pending=true;expense.Account="Carteira";expense.Category="Alimentação";expense.CardName="Viagem";db.Change(old=>s);
+                    var read=db.Read(); Equal(14000L,read.Total("2024-09-30"),"pendência fora do confirmado");
+                    Equal(13800L,Finance.Summary(read.Movements).Net,"projeção inclui pendência");
+                    Tables.Backup(FileAt("dashboard.json"),read);var copy=Tables.Restore(FileAt("dashboard.json"));
+                    Equal("Viagem",copy.Cards.Single(),"cartão no backup");Equal("Carteira",copy.Movements[0].Account,"conta no backup");
+                    Equal("Alimentação",copy.Movements[0].Category,"categoria no backup");Equal(true,copy.Movements[0].Pending,"situação no backup");
+                }
+                string path=FileAt("teste.sqlite3");
                 using(var db=new Database(path)){db.Change(s=>Example());Reject(()=>db.Change(s=>{s.Movements.Clear();s.Theme="inválido";return s;}),"rollback");Equal(3,db.Read().Movements.Count,"rollback mantém dados");}
                 using(var db=new Database(path)){Equal(13800L,db.Read().Total(Rules.Today),"reabertura do banco"); Interface(db);}
                 Console.WriteLine(checks+" verificações aprovadas.");return 0;
