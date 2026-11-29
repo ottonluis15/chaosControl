@@ -15,6 +15,7 @@ namespace ChaosControl {
         public string Category { get; set; }
         public string CardName { get; set; }
         public bool Investment { get; set; }
+        public string OriginalDueDate {get;set;}
         public bool Pending { get; set; }
     }
     public sealed class Pocket {
@@ -72,6 +73,7 @@ namespace ChaosControl {
             foreach (var m in Movements) {
                 Rules.Require(m!=null,"Movimentação vazia."); Rules.Unique(ids,m.Id);
                 Rules.Text(m.Account,60,false); Rules.Text(m.Category,60,false); Rules.Require(m.CardName==null || Cards.Contains(m.CardName),"Cartão desconhecido.");
+                if(m.OriginalDueDate!=null)Rules.CheckDate(m.OriginalDueDate);
                 Rules.CheckDate(m.Date); Rules.Amount(m.Cents); Rules.Text(m.Reason,140,true); Rules.Text(m.Note,2000,false);
             }
             var balances=new Dictionary<string,long>();

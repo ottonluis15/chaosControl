@@ -4,10 +4,10 @@ Set-Location -LiteralPath $PSScriptRoot
 $framework = Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319'
 if (!(Test-Path "$framework\csc.exe")) { $framework = Join-Path $env:WINDIR 'Microsoft.NET\Framework\v4.0.30319' }
 $compiler = Join-Path $framework 'csc.exe'
-$outputDir = Join-Path $PSScriptRoot 'dist\1.4.0'
+$outputDir = Join-Path $PSScriptRoot 'dist\1.5.0'
 [IO.Directory]::CreateDirectory($outputDir) | Out-Null
 $refs = @('System.dll','System.Core.dll','System.Xml.dll','System.Xml.Linq.dll','System.Web.Extensions.dll','System.IO.Compression.dll','System.IO.Compression.FileSystem.dll','System.Xaml.dll','Microsoft.VisualBasic.dll')
-$refs += @('WindowsBase.dll','PresentationCore.dll','PresentationFramework.dll','UIAutomationTypes.dll','UIAutomationProvider.dll') | ForEach-Object { Join-Path "$framework\WPF" $_ }
+$refs += @('WindowsBase.dll','PresentationCore.dll','PresentationFramework.dll','UIAutomationTypes.dll','UIAutomationProvider.dll','ReachFramework.dll','System.Printing.dll') | ForEach-Object { Join-Path "$framework\WPF" $_ }
 $arguments = @('/nologo','/optimize+','/codepage:65001','/langversion:5','/platform:anycpu','/resource:src\UI\Styles.xaml,Styles')
 foreach($ref in $refs) { $arguments += "/reference:$ref" }
 $files = @(Get-ChildItem src -Recurse -Filter *.cs | Sort-Object FullName | ForEach-Object FullName)

@@ -1,5 +1,10 @@
 ﻿# Changelog
 
+## [1.5.0] — 2026-11-29
+
+- Tela de contas a pagar e receber com períodos semanais, mensais e personalizados, resumo financeiro e filtros de vencimento.
+- Baixa de pagamentos e recebimentos, destaque para atrasos, exportação CSV e impressão da lista filtrada.
+
 ## [1.4.0] — 2026-11-29
 
 - Nova tela de despesas mensais por categoria com filtro por conta, total do período, gráficos de pizza e barras e consulta dos lançamentos de cada categoria.

@@ -173,6 +173,14 @@ namespace ChaosControl {
                 Equal(true,visible("Nenhuma despesa para o mês e a conta selecionados."),"conta sem despesas");
                 Desc<ComboBox>(window).Single().SelectedIndex=0;window.UpdateLayout();Click(Desc<Button>(window).Single(b=>b.IsVisible && AutomationProperties.GetName(b)=="Mês anterior"));window.UpdateLayout();
                 Equal(true,visible(Rules.Money(0)),"total zerado ao trocar de mês");
+                Click(Find(window,"Contas a pagar e receber"));window.UpdateLayout();
+                Equal(true,visible("Ônibus"),"despesa pendente no período");
+                Click(Find(window,"A receber"));window.UpdateLayout();Equal(true,Find(window,"Incluir receita").IsVisible,"aba de recebimentos");
+                Click(Find(window,"A pagar"));Click(Find(window,"Pendentes"));window.UpdateLayout();Equal(false,visible("Ônibus"),"chip remove vencimento de hoje");
+                Click(Find(window,"Pendentes"));Click(Find(window,"Marcar como pago"));window.UpdateLayout();
+                var settled=db.Read().Movements.Single(m=>m.Reason=="Ônibus");
+                Equal(false,settled.Pending,"baixa da despesa persistida");Equal(Rules.Today,settled.OriginalDueDate,"vencimento preservado");
+                Equal(false,visible("Ônibus"),"baixa remove item da lista");
                 window.Close();
             }
         }

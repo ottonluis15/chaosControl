@@ -77,13 +77,13 @@ namespace ChaosControl {
             row.Children.Add(new TextBlock{Text=name,Margin=new Thickness(10,0,0,0),Foreground=Brush(active?"#FFFFFF":SideText),FontSize=13});
             row.Children[1].Visibility=side.Width<100?Visibility.Collapsed:Visibility.Visible; b.ToolTip=name; b.Content=row; AutomationProperties.SetName(b,name); nav.Children.Add(b);
         }
-        void Go(string name) { if(!dashboardReady && name!="Dashboard") state=db.Read(); page=name; Render(); scroll.ScrollToTop(); }
+        void Go(string name) { if(billFullscreen && name!=BillsPage) ToggleBillsFullscreen(); if(!dashboardReady && name!="Dashboard") state=db.Read(); page=name; Render(); scroll.ScrollToTop(); }
         void Render() {
             monthRail.Visibility=page=="Dashboard"?Visibility.Visible:Visibility.Collapsed;
             Palette(); nav.Children.Clear(); body.Children.Clear();
-            Nav("Dashboard","\uE80F",()=>Go("Dashboard")); Nav("Movimentações","\uE81C",()=>{month=0; year=0; Go("Movimentações");}); Nav(ExpensePage,"\uE9EB",()=>Go(ExpensePage)); Nav("Caixinhas","\uE7B8",()=>Go("Caixinhas")); Nav("Importar e exportar","\uE8B7",()=>Go("Importar e exportar")); Nav("Configurações","\uE713",()=>Go("Configurações"));
+            Nav("Dashboard","\uE80F",()=>Go("Dashboard")); Nav("Movimentações","\uE81C",()=>{month=0; year=0; Go("Movimentações");}); Nav(BillsPage,"\uE8C7",()=>Go(BillsPage)); Nav(ExpensePage,"\uE9EB",()=>Go(ExpensePage)); Nav("Caixinhas","\uE7B8",()=>Go("Caixinhas")); Nav("Importar e exportar","\uE8B7",()=>Go("Importar e exportar")); Nav("Configurações","\uE713",()=>Go("Configurações"));
             crumb.Text="Finanças pessoais   /   "+page;
-            if(page=="Dashboard") Dashboard(); else if(page=="Movimentações") History(); else if(page==ExpensePage) MonthlyExpenses(); else if(page=="Caixinhas") Pockets(); else if(page=="Configurações") Settings(); else ExchangePage();
+            if(page=="Dashboard") Dashboard(); else if(page=="Movimentações") History(); else if(page==BillsPage) BillsScreen(); else if(page==ExpensePage) MonthlyExpenses(); else if(page=="Caixinhas") Pockets(); else if(page=="Configurações") Settings(); else ExchangePage();
         }
         void Heading(string title,string subtitle) {
             body.Children.Add(Text(title,30,"Ink",true)); var t=Text(subtitle,14,"Muted"); t.Margin=new Thickness(0,3,0,21); body.Children.Add(t);
