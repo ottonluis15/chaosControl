@@ -53,7 +53,8 @@ namespace ChaosControl {
             var f=new Form(this,"Transferir entre contas");
             f.Add(Text("Conta de origem · "+statementAccount));
             var dest=f.Input("Conta de destino","",60);var day=f.Input("Data (dd/mm/aaaa)",Rules.Display(Rules.Today),10);var value=f.Input("Valor (R$)","",25);
-            f.Run("Transferir",()=>Change(s=>s.Bank.Transfers.Add(new AccountTransfer{Id=Rules.Id(),From=statementAccount,To=dest.Text.Trim(),Date=Rules.Iso(Rules.ParseDate(day.Text,null,null)),Cents=Rules.ParseMoney(value.Text)})));
+            var doc=f.Input("Número de documento","",80);var tags=f.Input("Tags (separadas por vírgula)","",250);
+            f.Run("Transferir",()=>Change(s=>s.Bank.Transfers.Add(new AccountTransfer{Added=Rules.Today,Document=doc.Text.Trim(),Tags=tags.Text.Trim(),Id=Rules.Id(),From=statementAccount,To=dest.Text.Trim(),Date=Rules.Iso(Rules.ParseDate(day.Text,null,null)),Cents=Rules.ParseMoney(value.Text)})));
         }
         void StatementOptions(){
             var f=new Form(this,"Configurar extrato");var balance=f.Choose("Saldo acumulado na lista",new[]{"Projetado","Confirmado"},confirmedBalance?1:0);

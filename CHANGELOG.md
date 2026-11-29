@@ -1,5 +1,10 @@
 ﻿# Changelog
 
+## [1.7.0] — 2026-11-29
+
+- Busca global com filtros combináveis e paginação para movimentações e as duas pontas de transferências entre contas.
+- Cadastro de documento e tags e registro da data de inclusão de novos lançamentos.
+
 ## [1.6.0] — 2026-11-29
 
 - Extrato por conta e mês com saldo anterior, resultado, saldo final e acumulados confirmados e projetados.

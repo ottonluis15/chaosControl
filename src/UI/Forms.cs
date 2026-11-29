@@ -54,10 +54,12 @@ namespace ChaosControl {
             var cards=new[]{"Sem cartão"}.Concat(state.Cards).ToArray();
             var card=f.Choose("Cartão",cards,original==null?0:Math.Max(0,Array.IndexOf(cards,original.CardName)));
             var investment=new CheckBox{Content="Vinculado a investimento",IsChecked=original!=null && original.Investment};f.Add(investment);
+            var document=f.Input("Número de documento",original==null?"":original.Document,80);
+            var tags=f.Input("Tags (separadas por vírgula)",original==null?"":original.Tags,250);
             var note=f.Input("Observação (opcional)",original==null?"":original.Note,2000,true);
             f.Run("Salvar",()=>{
                 long cents=Rules.ParseMoney(amount.Text); Rules.Require(cents>0,"Digite o valor positivo e escolha Ganho ou Gasto.");
-                var item=new Movement{Id=original==null?Rules.Id():original.Id,Date=Rules.Iso(Rules.ParseDate(day.Text,null,null)),Cents=type.SelectedIndex==0?cents:-cents,Reason=reason.Text.Trim(),Note=note.Text.Trim(),Account=String.IsNullOrWhiteSpace(account.Text)?state.Bank.Primary:account.Text.Trim(),Category=category.Text.Trim(),CardName=card.SelectedIndex>0?cards[card.SelectedIndex]:null,Pending=status.SelectedIndex==1,Investment=investment.IsChecked==true,OriginalDueDate=status.SelectedIndex==1 || original==null?null:original.OriginalDueDate};
+                var item=new Movement{Id=original==null?Rules.Id():original.Id,Date=Rules.Iso(Rules.ParseDate(day.Text,null,null)),Cents=type.SelectedIndex==0?cents:-cents,Document=document.Text.Trim(),Tags=tags.Text.Trim(),Added=original==null?Rules.Today:original.Added,Reason=reason.Text.Trim(),Note=note.Text.Trim(),Account=String.IsNullOrWhiteSpace(account.Text)?state.Bank.Primary:account.Text.Trim(),Category=category.Text.Trim(),CardName=card.SelectedIndex>0?cards[card.SelectedIndex]:null,Pending=status.SelectedIndex==1,Investment=investment.IsChecked==true,OriginalDueDate=status.SelectedIndex==1 || original==null?null:original.OriginalDueDate};
                 Change(s=>{ if(original==null) s.Movements.Add(item); else s.Movements[s.Movements.FindIndex(m=>m.Id==item.Id)]=item; });
             });
         }

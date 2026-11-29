@@ -37,7 +37,7 @@ namespace ChaosControl {
                         decimal n; Rules.Require(decimal.TryParse(row.Amount,NumberStyles.Float,CultureInfo.InvariantCulture,out n),"Valor numérico inválido."); value=Rules.DecimalCents(n);
                     } else value=Rules.ParseMoney(row.Amount);
                     Rules.Text(row.Reason,140,true); Rules.Text(row.Note,2000,false);
-                    var m=new Movement{Id=Rules.Id(),Date=Rules.Iso(date),Cents=value,Reason=row.Reason.Trim(),Note=(row.Note??"").Trim()};
+                    var m=new Movement{Id=Rules.Id(),Added=Rules.Today,Date=Rules.Iso(date),Cents=value,Reason=row.Reason.Trim(),Note=(row.Note??"").Trim()};
                     p.Data=Rules.Display(m.Date); p.Valor=Rules.Money(value);
                     if(keys.Add(Rules.Key(m))) { p.Item=m; p.Resultado="Pronta"; } else p.Resultado="Duplicada";
                 } catch(Exception ex) { p.Resultado="Ignorada · "+ex.Message; }

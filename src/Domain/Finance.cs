@@ -17,6 +17,7 @@ namespace ChaosControl {
         public bool Investment { get; set; }
         public bool Reconciled {get;set;}
         public string OriginalDueDate {get;set;}
+        public string Added {get;set;} public string Document {get;set;} public string Tags {get;set;}
         public bool Pending { get; set; }
     }
     public sealed class Pocket {
@@ -74,6 +75,7 @@ namespace ChaosControl {
             var ids=new HashSet<string>();
             foreach (var m in Movements) {
                 Rules.Require(m!=null,"Movimentação vazia."); Rules.Unique(ids,m.Id);
+                if(m.Added!=null) Rules.CheckDate(m.Added); Rules.Text(m.Document,80,false); Rules.Text(m.Tags,250,false);
                 Rules.Text(m.Account,60,false); Rules.Text(m.Category,60,false); Rules.Require(m.CardName==null || Cards.Contains(m.CardName),"Cartão desconhecido.");
                 if(m.OriginalDueDate!=null)Rules.CheckDate(m.OriginalDueDate);
                 Rules.CheckDate(m.Date); Rules.Amount(m.Cents); Rules.Text(m.Reason,140,true); Rules.Text(m.Note,2000,false);

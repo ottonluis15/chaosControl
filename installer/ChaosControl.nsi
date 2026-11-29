@@ -1,7 +1,7 @@
 ﻿Unicode true
 !include "MUI2.nsh"
 Name "Chaos Control"
-OutFile "..\dist\1.6.0\ChaosControl-Setup-1.6.0.exe"
+OutFile "..\dist\1.7.0\ChaosControl-Setup-1.7.0.exe"
 InstallDir "$LOCALAPPDATA\Programs\ChaosControl"
 RequestExecutionLevel user
 SetCompressor /SOLID lzma
@@ -16,12 +16,12 @@ SetCompressor /SOLID lzma
 
 Section "Chaos Control"
   SetOutPath "$INSTDIR"
-  File "..\dist\1.6.0\ChaosControl.exe"
+  File "..\dist\1.7.0\ChaosControl.exe"
   WriteUninstaller "$INSTDIR\Desinstalar.exe"
   CreateShortcut "$SMPROGRAMS\Chaos Control.lnk" "$INSTDIR\ChaosControl.exe"
   CreateShortcut "$DESKTOP\Chaos Control.lnk" "$INSTDIR\ChaosControl.exe"
   WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\ChaosControl" "DisplayName" "Chaos Control"
-  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\ChaosControl" "DisplayVersion" "1.6.0"
+  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\ChaosControl" "DisplayVersion" "1.7.0"
   WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\ChaosControl" "UninstallString" '"$INSTDIR\Desinstalar.exe"'
 SectionEnd
 

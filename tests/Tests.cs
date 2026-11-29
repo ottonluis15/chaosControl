@@ -183,7 +183,17 @@ namespace ChaosControl {
                 Equal(false,visible("Ônibus"),"baixa remove item da lista");
                 Click(Find(window,"Extrato de contas"));window.Dispatcher.Invoke(DispatcherPriority.ApplicationIdle,new Action(()=>{}));window.UpdateLayout();
                 Equal(true,visible("Situação confirmada/projetada (R$)"),"resumo do extrato");
-                Equal(true,visible("Saldo anterior"),"extrato mostra abertura");window.Close();
+                Equal(true,visible("Saldo anterior"),"extrato mostra abertura");Click(Find(window,"Buscar lançamentos"));window.UpdateLayout();
+                Func<string,TextBox> field=n=>Desc<TextBox>(window).First(box=>AutomationProperties.GetName(box)==n);
+                field("Buscar lançamentos").Text="onibus";Click(Find(window,"Buscar"));window.UpdateLayout();
+                Equal(1,Desc<DataGrid>(window).Single().Items.Count,"busca sem acento");
+                field("Data final (obrigatória)").Clear();Click(Find(window,"Buscar"));window.UpdateLayout();
+                Equal(true,visible("Preencha a data final."),"validação da data final");
+                Click(Find(window,"Limpar"));window.UpdateLayout();field("Valor em reais").Text="30,00";
+                Click(Find(window,"Alternar sinal"));Click(Find(window,"Buscar"));window.UpdateLayout();
+                Equal(1,Desc<DataGrid>(window).Single().Items.Count,"busca por valor negativo");
+                Click(Find(window,"‹  Voltar"));window.UpdateLayout();
+                window.Close();
             }
         }
         static void Interface(Database db) {

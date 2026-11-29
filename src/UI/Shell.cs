@@ -32,6 +32,8 @@ namespace ChaosControl {
             DockPanel.SetDock(foot,Dock.Bottom); side.Children.Add(foot); DockPanel.SetDock(monthRail,Dock.Bottom); side.Children.Add(monthRail); side.Children.Add(nav);
             var main=new DockPanel(); shell.Children.Add(main);
             var head=new DockPanel{Margin=new Thickness(26,15,26,15)}; add=Button("+   Nova movimentação",()=>MovementForm(null,page=="Dashboard"?DefaultDay:null),true); DockPanel.SetDock(add,Dock.Right); head.Children.Add(add);
+            var searchButton=BillIcon("\uE721","Buscar lançamentos",()=>{if(page!=SearchPage){searchReturn=page;Go(SearchPage);}});
+            DockPanel.SetDock(searchButton,Dock.Right);searchButton.Margin=new Thickness(0,0,8,0);head.Children.Add(searchButton);
             crumb=Text("",13,"Muted"); crumb.VerticalAlignment=VerticalAlignment.Center; head.Children.Add(crumb);
             var band=new Border{Child=head,BorderThickness=new Thickness(0,0,0,1)}; Ref(band,Border.BackgroundProperty,"Surface"); Ref(band,Border.BorderBrushProperty,"Edge"); DockPanel.SetDock(band,Dock.Top); main.Children.Add(band);
             scroll=new ScrollViewer{Content=body,VerticalScrollBarVisibility=ScrollBarVisibility.Auto,HorizontalScrollBarVisibility=ScrollBarVisibility.Disabled}; main.Children.Add(scroll); body.Margin=new Thickness(26,20,26,25);
@@ -83,7 +85,7 @@ namespace ChaosControl {
             Palette(); nav.Children.Clear(); body.Children.Clear();
             Nav("Dashboard","\uE80F",()=>Go("Dashboard")); Nav("Movimentações","\uE81C",()=>{month=0; year=0; Go("Movimentações");}); Nav(StatementPage,"\uE8A5",()=>Go(StatementPage)); Nav(BillsPage,"\uE8C7",()=>Go(BillsPage)); Nav(ExpensePage,"\uE9EB",()=>Go(ExpensePage)); Nav("Caixinhas","\uE7B8",()=>Go("Caixinhas")); Nav("Importar e exportar","\uE8B7",()=>Go("Importar e exportar")); Nav("Configurações","\uE713",()=>Go("Configurações"));
             crumb.Text="Finanças pessoais   /   "+page;
-            if(page=="Dashboard") Dashboard(); else if(page=="Movimentações") History(); else if(page==StatementPage) Statement(); else if(page==BillsPage) BillsScreen(); else if(page==ExpensePage) MonthlyExpenses(); else if(page=="Caixinhas") Pockets(); else if(page=="Configurações") Settings(); else ExchangePage();
+            if(page=="Dashboard") Dashboard(); else if(page=="Movimentações") History(); else if(page==SearchPage) SearchScreen(); else if(page==StatementPage) Statement(); else if(page==BillsPage) BillsScreen(); else if(page==ExpensePage) MonthlyExpenses(); else if(page=="Caixinhas") Pockets(); else if(page=="Configurações") Settings(); else ExchangePage();
         }
         void Heading(string title,string subtitle) {
             body.Children.Add(Text(title,30,"Ink",true)); var t=Text(subtitle,14,"Muted"); t.Margin=new Thickness(0,3,0,21); body.Children.Add(t);

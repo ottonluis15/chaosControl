@@ -5,6 +5,7 @@ using System.Linq;
 namespace ChaosControl {
     public sealed class AccountTransfer {
         public string Id {get;set;} public string Date {get;set;}
+        public string Added {get;set;} public string Document {get;set;} public string Tags {get;set;}
         public string From {get;set;} public string To {get;set;} public long Cents {get;set;}
     }
     public sealed class BankBook {
@@ -14,14 +15,15 @@ namespace ChaosControl {
             Rules.Text(Primary,60,true);Rules.Require(Transfers!=null,"Transferências ausentes.");
             var ids=new HashSet<string>();foreach(var t in Transfers){
                 Rules.Require(t!=null,"Transferência inválida.");Rules.Unique(ids,t.Id);Rules.CheckDate(t.Date);
+                if(t.Added!=null) Rules.CheckDate(t.Added); Rules.Text(t.Document,80,false); Rules.Text(t.Tags,250,false);
                 Rules.Text(t.From,60,true);Rules.Text(t.To,60,true);Rules.Amount(t.Cents);
                 Rules.Require(t.Cents>0 && !String.Equals(t.From,t.To,StringComparison.OrdinalIgnoreCase),"Escolha contas diferentes e um valor positivo.");
             }
         }
         public IEnumerable<Movement> Legs(string end){
             foreach(var t in Transfers.Where(t=>String.CompareOrdinal(t.Date,end)<=0)){
-                yield return new Movement{Id=t.Id,Date=t.Date,Account=t.From,Cents=-t.Cents,Reason="Transferência para "+t.To};
-                yield return new Movement{Id=t.Id,Date=t.Date,Account=t.To,Cents=t.Cents,Reason="Transferência de "+t.From};
+                yield return new Movement{Id=t.Id,Date=t.Date,Added=t.Added,Document=t.Document,Tags=t.Tags,Account=t.From,Cents=-t.Cents,Reason="Transferência para "+t.To};
+                yield return new Movement{Id=t.Id,Date=t.Date,Added=t.Added,Document=t.Document,Tags=t.Tags,Account=t.To,Cents=t.Cents,Reason="Transferência de "+t.From};
             }
         }
     }
