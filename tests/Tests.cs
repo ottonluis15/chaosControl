@@ -181,7 +181,9 @@ namespace ChaosControl {
                 var settled=db.Read().Movements.Single(m=>m.Reason=="Ônibus");
                 Equal(false,settled.Pending,"baixa da despesa persistida");Equal(Rules.Today,settled.OriginalDueDate,"vencimento preservado");
                 Equal(false,visible("Ônibus"),"baixa remove item da lista");
-                window.Close();
+                Click(Find(window,"Extrato de contas"));window.Dispatcher.Invoke(DispatcherPriority.ApplicationIdle,new Action(()=>{}));window.UpdateLayout();
+                Equal(true,visible("Situação confirmada/projetada (R$)"),"resumo do extrato");
+                Equal(true,visible("Saldo anterior"),"extrato mostra abertura");window.Close();
             }
         }
         static void Interface(Database db) {
@@ -210,6 +212,17 @@ namespace ChaosControl {
             Thread.CurrentThread.CurrentCulture=Rules.Br;folder=Path.Combine(Path.GetTempPath(),"ChaosControl-tests-"+Rules.Id());Directory.CreateDirectory(folder);
             try {
                 Parsers();Balances();ImportExport();
+                var bank=Ledger.Empty();bank.Movements.Add(M("2024-08-31",10000,"Inicial"));
+                bank.Movements.Add(M("2024-09-01",-1000,"Compra"));var expected=M("2024-09-02",2500,"Entrada prevista");expected.Pending=true;bank.Movements.Add(expected);
+                bank.Bank.Transfers.Add(new AccountTransfer{Id=Rules.Id(),Date="2024-09-03",From=bank.Bank.Primary,To="Carteira",Cents=3000});
+                using(var database=new Database(FileAt("statement.sqlite3"))){
+                    database.Change(old=>bank);bank=database.Read();
+                    var view=new AccountStatement(bank,bank.Bank.Primary,"2024-09-01","2024-09-30","2024-09-30",r=>true);
+                    Equal(10000L,view.Confirmed.Opening,"saldo anterior");Equal(-3000L,view.Projected.Out,"transferência enviada");
+                    Equal(6000L,view.Confirmed.Closing,"confirmado do extrato");Equal(8500L,view.Projected.Closing,"projetado do extrato");
+                    Equal(view.Confirmed.Closing,view.Rows.Last().Confirmed,"acumulado confirmado");Equal(view.Projected.Closing,view.Rows.Last().Projected,"acumulado projetado");
+                    var target=new AccountStatement(bank,"Carteira","2024-09-01","2024-09-30","2024-09-30",r=>true);Equal(3000L,target.Confirmed.In,"transferência recebida");
+                }
                 using(var db=new Database(FileAt("dashboard.sqlite3"))) {
                     var s=Example();s.Cards.Add("Viagem");var expense=s.Movements[0];expense.Pending=true;expense.Account="Carteira";expense.Category="Alimentação";expense.CardName="Viagem";db.Change(old=>s);
                     var read=db.Read(); Equal(14000L,read.Total("2024-09-30"),"pendência fora do confirmado");

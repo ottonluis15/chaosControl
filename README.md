@@ -1,4 +1,4 @@
-﻿# Chaos Control 1.5.0
+﻿# Chaos Control 1.6.0
 
 Controle financeiro pessoal para uma pessoa, em português do Brasil. O aplicativo abre com um banco vazio. Seus lançamentos, reservas e preferências ficam no perfil do Windows e funcionam offline.
 
@@ -33,6 +33,12 @@ O leitor e o escritor de Excel usam as APIs locais de ZIP e XML do .NET para o f
 ### Despesas mensais por categoria
 
 Abra **Despesas por categoria** no menu. Escolha o mês e a conta para consultar o total e a participação de cada categoria. Clique em uma categoria para ver suas movimentações. O relatório inclui todas as despesas confirmadas e pendentes da seleção, inclusive investimentos. As preferências de exibição da Visão geral se aplicam apenas ao dashboard.
+
+### Extrato de contas
+
+Selecione a conta e o mês no menu **Extrato de contas**. O saldo anterior acumula o histórico anterior ao mês. A busca e os chips filtram os lançamentos do mês tanto na lista quanto no resumo. A engrenagem da lista alterna o acumulado entre confirmado e projetado. O confirmado considera valores efetivados até hoje. O projetado inclui também os pendentes e futuros.
+
+Use **Transferir entre contas** para registrar a saída e a entrada em uma única operação. A transferência entre contas é independente das reservas das caixinhas. No menu de três pontos de um lançamento confirmado é possível marcar ou desfazer a conciliação.
 
 ### Contas a pagar e receber
 
@@ -80,13 +86,13 @@ O saldo atual considera lançamentos datados até hoje. Os resumos mensais e anu
 
 ## 4. Instalar, executar e usar
 
-**Com o instalador.** Extraia o ZIP e execute `ChaosControl-Setup-1.5.0.exe`. Siga o assistente e abra **Chaos Control** no menu Iniciar. A instalação em seu perfil dispensa acesso de administrador. O instalador desta edição não possui assinatura digital.
+**Com o instalador.** Extraia o ZIP e execute `ChaosControl-Setup-1.6.0.exe`. Siga o assistente e abra **Chaos Control** no menu Iniciar. A instalação em seu perfil dispensa acesso de administrador. O instalador desta edição não possui assinatura digital.
 
 **Com o código-fonte.** Abra o PowerShell na pasta que contém `build.ps1` e execute os comandos abaixo. A compilação usa o compilador C# do .NET Framework e as bibliotecas do Windows.
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File .\build.ps1
-.\dist\1.5.0\ChaosControl.exe
+.\dist\1.6.0\ChaosControl.exe
 ```
 
 ### Registrar e consultar
@@ -143,7 +149,7 @@ Se o NSIS estiver em outro diretório, indique o compilador:
 powershell -NoProfile -ExecutionPolicy Bypass -File .\build.ps1 -Installer -NsisPath "C:\Ferramentas\NSIS\makensis.exe"
 ```
 
-O executável e o instalador ficam em `dist\1.5.0\ChaosControl.exe` e `dist\1.5.0\ChaosControl-Setup-1.5.0.exe`. Para compartilhar o aplicativo com outra pessoa, basta enviar o instalador.
+O executável e o instalador ficam em `dist\1.6.0\ChaosControl.exe` e `dist\1.6.0\ChaosControl-Setup-1.6.0.exe`. Para compartilhar o aplicativo com outra pessoa, basta enviar o instalador.
 
 ## 6. Melhorias futuras sugeridas
 

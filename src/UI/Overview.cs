@@ -18,7 +18,7 @@ namespace ChaosControl {
         void MonthStep(int direction) {period=period.AddMonths(direction); Render();}
         void MonthHistory(){year=period.Year;month=period.Month;Go("Movimentações");}
         void NewExpense(){MovementForm(null,DefaultDay,true);}
-        static string AccountOf(Movement m){return String.IsNullOrWhiteSpace(m.Account)?"Conta principal":m.Account;}
+        string AccountOf(Movement m){return String.IsNullOrWhiteSpace(m.Account)?state.Bank.Primary:m.Account;}
         void Dashboard() {
             monthRail.Children.Clear();
             foreach(int step in new[]{-1,0,1}) {
@@ -108,7 +108,8 @@ namespace ChaosControl {
             var p=PanelTitle("Saldos de caixa");var header=Columns(1.2,1,1);
             Put(header,Text("Conta",12,"Muted"),0);Put(header,Text("Confirmado",12,"Muted"),1);Put(header,Text("Projetado",12,"Muted"),2);p.Children.Add(header);
             string cutoff=String.CompareOrdinal(last,Rules.Today)<0?last:Rules.Today;
-            var names=through.Select(AccountOf).Concat(new[]{"Conta principal"}).Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(x=>x);
+            through=through.Concat(state.Bank.Legs(last)).ToList();
+            var names=through.Select(AccountOf).Concat(new[]{state.Bank.Primary}).Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(x=>x);
             var totalRow=Columns(1.2,1,1);var confirmed=Text("",13,"Ink",true);var projected=Text("",13,"Ink",true);
             Put(totalRow,Text("Total",13,"Ink",true),0);Put(totalRow,confirmed,1);Put(totalRow,projected,2);
             Action update=()=>{var included=through.Where(m=>!excluded.Contains(AccountOf(m)));confirmed.Text=Rules.Money(included.Where(m=>!m.Pending && String.CompareOrdinal(m.Date,cutoff)<=0).Sum(m=>m.Cents));projected.Text=Rules.Money(included.Sum(m=>m.Cents));};

@@ -1,5 +1,10 @@
 ﻿# Changelog
 
+## [1.6.0] — 2026-11-29
+
+- Extrato por conta e mês com saldo anterior, resultado, saldo final e acumulados confirmados e projetados.
+- Transferências entre contas, renomeação de conta, conciliação de lançamentos, filtros, exportação e impressão do extrato.
+
 ## [1.5.0] — 2026-11-29
 
 - Tela de contas a pagar e receber com períodos semanais, mensais e personalizados, resumo financeiro e filtros de vencimento.

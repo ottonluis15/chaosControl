@@ -33,6 +33,8 @@ namespace ChaosControl {
                 Query("CREATE TABLE IF NOT EXISTS movement_details(id TEXT PRIMARY KEY REFERENCES movements(id) ON DELETE CASCADE, account TEXT, category TEXT, card TEXT, pending INTEGER NOT NULL)");
                 Query("CREATE TABLE IF NOT EXISTS overview_preferences(profile INTEGER PRIMARY KEY CHECK(profile=1), options TEXT NOT NULL)");
                 Query("CREATE TABLE IF NOT EXISTS settled_due_dates(id TEXT PRIMARY KEY REFERENCES movements(id) ON DELETE CASCADE, due TEXT NOT NULL)");
+                Query("CREATE TABLE IF NOT EXISTS bank_book(profile INTEGER PRIMARY KEY, data TEXT NOT NULL)");
+                Query("CREATE TABLE IF NOT EXISTS reconciled_movements(id TEXT PRIMARY KEY REFERENCES movements(id) ON DELETE CASCADE)");
                 Query("CREATE TABLE IF NOT EXISTS investment_links(id TEXT PRIMARY KEY REFERENCES movements(id) ON DELETE CASCADE)");
                 Query("CREATE TABLE IF NOT EXISTS cards(name TEXT PRIMARY KEY)");
             } catch { Dispose(); throw; }
@@ -60,8 +62,10 @@ namespace ChaosControl {
             var s=Ledger.Empty(); var config=Query("SELECT version,theme FROM settings WHERE id=1")[0];
             var preferences=Query("SELECT options FROM overview_preferences WHERE profile=1");
             if(preferences.Count>0)s.Overview=new System.Web.Script.Serialization.JavaScriptSerializer().Deserialize<OverviewOptions>(preferences[0][0]);
+            var bank=Query("SELECT data FROM bank_book WHERE profile=1");
+            if(bank.Count>0)s.Bank=new System.Web.Script.Serialization.JavaScriptSerializer{MaxJsonLength=64*1024*1024}.Deserialize<BankBook>(bank[0][0]);
             s.Version=int.Parse(config[0]); s.Theme=config[1];
-            foreach(var r in Query("SELECT m.id,day,cents,reason,note,account,category,card,pending,EXISTS(SELECT 1 FROM investment_links i WHERE i.id=m.id),(SELECT due FROM settled_due_dates s WHERE s.id=m.id) FROM movements m LEFT JOIN movement_details d ON m.id=d.id ORDER BY m.rowid")) s.Movements.Add(new Movement{Id=r[0],Date=r[1],Cents=long.Parse(r[2]),Reason=r[3],Note=r[4],Account=r[5],Category=r[6],CardName=r[7],Pending=r[8]=="1",Investment=r[9]=="1",OriginalDueDate=r[10]});
+            foreach(var r in Query("SELECT m.id,day,cents,reason,note,account,category,card,pending,EXISTS(SELECT 1 FROM investment_links i WHERE i.id=m.id),(SELECT due FROM settled_due_dates s WHERE s.id=m.id),EXISTS(SELECT 1 FROM reconciled_movements r WHERE r.id=m.id) FROM movements m LEFT JOIN movement_details d ON m.id=d.id ORDER BY m.rowid")) s.Movements.Add(new Movement{Id=r[0],Date=r[1],Cents=long.Parse(r[2]),Reason=r[3],Note=r[4],Account=r[5],Category=r[6],CardName=r[7],Pending=r[8]=="1",Investment=r[9]=="1",OriginalDueDate=r[10],Reconciled=r[11]=="1"});
             foreach(var row in Query("SELECT name FROM cards ORDER BY rowid")) s.Cards.Add(row[0]);
             foreach(var r in Query("SELECT id,name,goal,color FROM pockets ORDER BY rowid")) s.Pockets.Add(new Pocket{Id=r[0],Name=r[1],Goal=r[2]==null?(long?)null:long.Parse(r[2]),Color=r[3]});
             foreach(var r in Query("SELECT id,pocket,day,cents FROM transfers ORDER BY rowid")) s.Transfers.Add(new Transfer{Id=r[0],PocketId=r[1],Date=r[2],Cents=long.Parse(r[3])});
@@ -76,6 +80,8 @@ namespace ChaosControl {
                 foreach(var m in s.Movements) Query("INSERT INTO movements VALUES(?,?,?,?,?)",m.Id,m.Date,m.Cents,m.Reason,m.Note);
                 Query("INSERT OR REPLACE INTO overview_preferences VALUES(1,?)",new System.Web.Script.Serialization.JavaScriptSerializer().Serialize(s.Overview));
                 foreach(var m in s.Movements) if(m.OriginalDueDate!=null) Query("INSERT INTO settled_due_dates VALUES(?,?)",m.Id,m.OriginalDueDate);
+                Query("INSERT OR REPLACE INTO bank_book VALUES(1,?)",new System.Web.Script.Serialization.JavaScriptSerializer{MaxJsonLength=64*1024*1024}.Serialize(s.Bank));
+                foreach(var m in s.Movements) if(m.Reconciled) Query("INSERT INTO reconciled_movements VALUES(?)",m.Id);
                 foreach(var m in s.Movements) if(m.Investment) Query("INSERT INTO investment_links VALUES(?)",m.Id);
                 Query("DELETE FROM cards");
                 foreach(var card in s.Cards) Query("INSERT INTO cards VALUES(?)",card);
