@@ -1,0 +1,8 @@
+{
+  "appId": "br.com.chaoscontrol.financeiro",
+  "appName": "Chaos Control",
+  "webDir": "www",
+  "android": {
+    "adjustMarginsForEdgeToEdge": "auto"
+  }
+}

@@ -1,0 +1,52 @@
+{
+  "name": "chaos-control",
+  "productName": "Chaos Control",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Controle financeiro pessoal offline",
+  "author": "Chaos Control",
+  "main": "desktop/main.cjs",
+  "scripts": {
+    "start": "node scripts/serve.js",
+    "build": "node scripts/build.js",
+    "desktop": "npm run build && electron .",
+    "dist:win": "npm run build && electron-builder --win nsis --x64 --publish never",
+    "android:sync": "npm run build && cap sync android",
+    "android:open": "cap open android",
+    "test": "node --test tests/*.test.js",
+    "test:interface": "node tests/interface.mjs"
+  },
+  "dependencies": {
+    "@capacitor/core": "7.6.8",
+    "@capacitor/android": "7.6.9",
+    "fflate": "0.8.3"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "7.6.8",
+    "electron": "39.2.7",
+    "electron-builder": "24.13.3"
+  },
+  "build": {
+    "appId": "br.com.chaoscontrol.financeiro",
+    "productName": "Chaos Control",
+    "directories": {
+      "output": "dist/2.0.0"
+    },
+    "files": [
+      "desktop/**",
+      "www/**",
+      "package.json",
+      "!node_modules/**"
+    ],
+    "win": {
+      "icon": "desktop/ChaosControl.ico",
+      "target": "nsis"
+    },
+    "nsis": {
+      "artifactName": "ChaosControl-Setup-${version}-${arch}.${ext}",
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true
+    }
+  }
+}

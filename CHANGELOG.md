@@ -1,4 +1,10 @@
-﻿# Changelog
+# Changelog
+
+## [2.0.0] - 2026-11-30
+
+- Aplicativo migrado para JavaScript, com instalador Windows, projeto Android e PWA instalável no celular e desktop.
+- Dados locais em IndexedDB, migração do banco SQLite da edição Windows e restauração dos backups JSON anteriores.
+- Interface adaptada ao toque, com o mesmo conjunto de telas financeiras nos dois formatos.
 
 ## [1.7.1] — 2026-11-29
 
