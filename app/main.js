@@ -6,6 +6,8 @@ import * as forms from './forms.js';
 import {$,button,byDate,h,modal,monthEnd,toast} from './ui.js';
 import {floatingButton} from './fab.js';
 
+import {integration,appVersion} from './integration.js';
+const exchangeLink=integration(()=>state);
 const screens={'Visão geral':pages.overview,'Dashboard':pages.dashboard,'Movimentações':pages.history,'Extrato de contas':pages.statement,'A pagar e receber':pages.bills,'Despesas por categoria':pages.expenses,'Buscar lançamentos':pages.search,'Caixinhas':pages.pockets,'Importar e exportar':pages.exchange,'Configurações':pages.settings};
 let state,screen='Visão geral';
 const v={month:day().slice(0,7),year:new Date().getFullYear(),filters:{},query:'',order:'recente',edit:false,excluded:[],pie:false,catPie:false,projected:true,receive:false,oldest:false,page:1,billPeriod:'Semana'};
@@ -27,10 +29,28 @@ function render(){
   $('nav').innerHTML=Object.keys(screens).map(p=>'<button data-action="go" data-value="'+h(p)+'" '+(p===screen?'aria-current="page"':'')+'>'+h(p)+'</button>').join('');
   $('#title').textContent=screen;$('#month').value=v.month;
   $('#period').style.display=['Visão geral','Dashboard','Movimentações','Extrato de contas','Despesas por categoria'].includes(screen)?'':'none';
-  $('#content').innerHTML=screens[screen](state,v);$('#fab').hidden=false;fab(state.ButtonX,state.ButtonY);
+  $('#content').innerHTML=screens[screen](state,v);if(screen==='Configurações'||screen==='Visão geral'){
+    const settings=screen==='Configurações';
+    const section=document.createElement('section');
+    section.dataset.integration=settings?'settings':'overview';
+    section.innerHTML=exchangeLink.panel(settings);
+    $('#content').append(section);
+    if(settings){
+      const version=document.createElement('p');version.textContent='Chaos Control · Versão '+appVersion;
+      $('#content').append(version);
+    }
+  }
+  $('#fab').hidden=false;fab(state.ButtonX,state.ButtonY);
 }
 async function save(change){
-  state=await access(change);render();channel?.postMessage('update');
+  const previous=state;
+  state=await access(change);
+  if(JSON.stringify(previous.Movements)!==JSON.stringify(state.Movements) ||
+     JSON.stringify(previous.Transfers)!==JSON.stringify(state.Transfers) ||
+     JSON.stringify(previous.Bank.Transfers)!==JSON.stringify(state.Bank.Transfers)){
+    exchangeLink.changed();
+  }
+  render();channel?.postMessage('update');
 }
 if(channel)channel.onmessage=async()=>{try{state=await access();render();}catch(e){fail(e);}};
 function go(name){
@@ -76,6 +96,7 @@ function shiftBills(sign){
   billRange(v.billPeriod,day(start),day(end));render();
 }
 async function act(action,value){
+  if(['integration-open','integration-pick','integration-disconnect'].includes(action))return exchangeLink.action(action.slice(12));
   const rerender=(key,val)=>{v[key]=val;render();};
   switch(action){
     case 'go':return go(value);
@@ -157,7 +178,7 @@ try{
     await initializeLegacy(window.chaosDesktop.readLegacy);
     state=await access();
   }
-  render();
+  render();exchangeLink.start();
 }catch(error){$('#content').textContent='Falha ao abrir os dados: '+error.message;}
 if(!window.chaosDesktop && !window.Capacitor?.isNativePlatform?.() && 'serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>toast('Não foi possível preparar o uso offline.'));
 

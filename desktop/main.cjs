@@ -15,8 +15,12 @@ else {
     win.webContents.on('will-navigate',(event,url)=>{if(url!==origin+'/index.html')event.preventDefault();});
     win.loadURL(origin+'/index.html');
   }
-  app.on('second-instance',()=>{if(win){if(win.isMinimized())win.restore();win.focus();}});
+  const sync=()=>win?.webContents.send('sync-request');
+  app.on('open-url',(event,url)=>{if(url==='chaoscontrol://sync'){event.preventDefault();sync();}});
+  app.on('second-instance',(_event,argv)=>{if(argv.includes('chaoscontrol://sync'))sync();if(win){if(win.isMinimized())win.restore();win.focus();}});
   app.whenReady().then(()=>{
+    if(app.isPackaged)app.setAsDefaultProtocolClient('chaoscontrol');
+    require('./exchange.cjs').register(require('electron'),origin);
     const root=path.resolve(__dirname,'../www');
     protocol.handle('chaos',req=>{
       const url=new URL(req.url);

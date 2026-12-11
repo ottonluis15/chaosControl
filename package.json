@@ -1,7 +1,7 @@
 {
   "name": "chaos-control",
   "productName": "Chaos Control",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "private": true,
   "type": "module",
   "description": "Controle financeiro pessoal offline",
@@ -28,10 +28,11 @@
     "electron-builder": "24.13.3"
   },
   "build": {
+    "protocols": [{"name":"Chaos Control","schemes":["chaoscontrol"]}],
     "appId": "br.com.chaoscontrol.financeiro",
     "productName": "Chaos Control",
     "directories": {
-      "output": "dist/2.0.0"
+      "output": "dist/2.1.0"
     },
     "files": [
       "desktop/**",

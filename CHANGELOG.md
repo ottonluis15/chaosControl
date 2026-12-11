@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.1.0] - 2026-12-10
+
+### Adicionado
+
+- Integração com o Rottontina no Windows e Android por pasta compartilhada, com publicação financeira atômica e leitura da meta e dos indicadores pessoais.
+- Sincronização por `chaoscontrol://sync`, abertura do Rottontina e identificação da versão nas Configurações.
+
 ## [2.0.0] - 2026-11-30
 
 - Aplicativo migrado para JavaScript, com instalador Windows, projeto Android e PWA instalável no celular e desktop.

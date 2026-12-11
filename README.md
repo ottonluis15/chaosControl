@@ -1,10 +1,16 @@
-# Chaos Control 2.0.0
+# Chaos Control 2.1.0
 
 Aplicativo de controle financeiro pessoal em JavaScript, com interface em português e armazenamento offline. O Windows tem instalador próprio. No Android, a mesma interface roda em um aplicativo Capacitor. A versão web instalável (PWA) também atende iPhone, Android e desktop.
 
+## Integração com o Rottontina
+
+Em **Configurações → Rottontina → Escolher pasta**, selecione a mesma pasta nos dois aplicativos. No Android, prefira a raiz **Integração Rottontina** do seletor do sistema. Cada aplicativo guarda sua própria permissão. Um provedor sem suporte à substituição atômica gera um aviso.
+
+O Chaos Control publica seu resumo ao abrir, após gravações financeiras e ao receber `chaoscontrol://sync`. Ao voltar à janela, lê o resumo do Rottontina. A Visão geral mostra a meta, o valor reservado e os indicadores pessoais. **Desconectar pasta** preserva os arquivos. O backup JSON completo continua disponível em **Importar e exportar**. Consulte o [contrato v1](docs/CONTRATO-INTEGRACAO.md).
+
 ## Instalar no Windows
 
-Execute `dist/2.0.0/ChaosControl-Setup-2.0.0-x64.exe`. Para distribuir, envie esse instalador. O usuário final pode abrir o Chaos Control pelo menu Iniciar sem instalar Node.js.
+Execute `dist/2.1.0/ChaosControl-Setup-2.1.0-x64.exe`. Para distribuir, envie esse instalador. O usuário final pode abrir o Chaos Control pelo menu Iniciar sem instalar Node.js.
 
 Na primeira abertura no Windows, o aplicativo procura o banco da versão anterior em `%LOCALAPPDATA%\ChaosControl\financeiro.sqlite3`. Se o encontrar, lê os registros e valida a cópia antes de salvá-la no novo perfil. O arquivo original é preservado. O backup JSON da versão 1.7.1 também pode ser restaurado em **Importar e exportar → Restaurar JSON**.
 
@@ -26,7 +32,7 @@ O APK fica em `android/app/build/outputs/apk/debug/app-debug.apk`. Para abrir o 
 
 ### iPhone ou Android pela tela inicial
 
-Hospede o conteúdo de `www/` em um endereço HTTPS. O pacote `ChaosControl-PWA-2.0.0.zip` também contém esses arquivos na raiz. No iPhone, abra o endereço no Safari e escolha **Compartilhar → Adicionar à Tela de Início**. No Android, abra no Chrome e escolha **Instalar aplicativo** ou **Adicionar à tela inicial**. Abra o app instalado uma vez com internet para preparar o uso offline. Mantenha o mesmo endereço para voltar ao mesmo perfil.
+Hospede o conteúdo de `www/` em um endereço HTTPS. O pacote `ChaosControl-PWA-2.1.0.zip` também contém esses arquivos na raiz. No iPhone, abra o endereço no Safari e escolha **Compartilhar → Adicionar à Tela de Início**. No Android, abra no Chrome e escolha **Instalar aplicativo** ou **Adicionar à tela inicial**. Abra o app instalado uma vez com internet para preparar o uso offline. Mantenha o mesmo endereço para voltar ao mesmo perfil.
 
 ## Usar e transferir os dados
 
